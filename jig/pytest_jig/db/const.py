@@ -44,6 +44,7 @@ class DatabaseField(str, Enum):
     CASES = "cases"
     INSTRUMENTS = "instruments"
     MEASUREMENTS = "measurements"
+    PHOTOS = "photos"
 
     # statestore
     RUN_NAME = "run_name"

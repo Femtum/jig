@@ -4,7 +4,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jig.jig_panel.photo_upload import router
+from jig.jig_panel.photos import router
 from jig.pytest_jig.utils import photo_store
 
 
@@ -36,3 +36,25 @@ def test_an_upload_that_is_not_a_photo_is_refused(client: TestClient):
     )
 
     assert response.status_code == 400
+
+
+def test_a_stored_photo_is_served_back_with_its_type(client: TestClient):
+    photo_id = client.post(
+        "/api/upload_photo",
+        content=b"\xff\xd8\xff photo",
+        headers={"Content-Type": "image/jpeg"},
+    ).json()["id"]
+
+    response = client.get(f"/api/photos/{photo_id}")
+
+    assert response.status_code == 200
+    assert response.content == b"\xff\xd8\xff photo"
+    assert response.headers["content-type"] == "image/jpeg"
+
+
+def test_an_unknown_photo_is_not_found(client: TestClient):
+    assert client.get(f"/api/photos/{'0' * 32}").status_code == 404
+
+
+def test_a_path_is_never_served_as_a_photo(client: TestClient):
+    assert client.get("/api/photos/..%2F..%2Fjig.toml").status_code == 404

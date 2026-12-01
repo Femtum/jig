@@ -18,7 +18,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from jig.common.config import ConfigManager, StorageType
 from jig.jig_panel.dialog_answer import decode_dialog_answer
 from jig.jig_panel.json_rows import RowScope, read_rows
-from jig.jig_panel.photo_upload import router as photo_upload_router
+from jig.jig_panel.photos import router as photos_router
 from jig.jig_panel.static_files import SpaStaticFiles
 from jig.jig_panel.storage_status import build_storage_status
 from jig.pytest_jig.pytest_wrapper import PyTestWrapper
@@ -56,7 +56,7 @@ async def lifespan_sync_scheduler(app: FastAPI) -> AsyncGenerator[Any, Any]:
 # Initialize application state
 app = FastAPI(lifespan=lifespan_sync_scheduler)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
-app.include_router(photo_upload_router)
+app.include_router(photos_router)
 app.state.pytest_wrp = PyTestWrapper()
 app.state.sc_synchronizer = StandCloudSynchronizer()
 app.state.executor = ThreadPoolExecutor(max_workers=1)

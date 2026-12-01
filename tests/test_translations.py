@@ -65,6 +65,16 @@ class OperatorDialogForm(BaseModel):
     noChoice: str
 
 
+class CasePhotos(BaseModel):
+    """Translations of the photos shown under a case."""
+
+    title: str
+    open: str
+    takenAt: str
+    sha256: str
+    openOriginal: str
+
+
 class OperatorDialogPhoto(BaseModel):
     """Translations of the photo widget."""
 
@@ -237,6 +247,7 @@ class TranslationModel(BaseModel):
     error: Error
     chart: Chart
     operatorDialog: OperatorDialog
+    casePhotos: CasePhotos
     suiteList: SuiteList
     testSuite: _TestSuite
 

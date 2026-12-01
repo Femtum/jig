@@ -186,5 +186,12 @@
   "module": {
     "run": "Spustit",
     "runAria": "Spustit modul {{name}}"
+  },
+  "casePhotos": {
+    "title": "Fotografie",
+    "open": "Otevřít fotografii {{index}}",
+    "takenAt": "Pořízeno",
+    "sha256": "SHA-256",
+    "openOriginal": "Otevřít originál"
   }
 }

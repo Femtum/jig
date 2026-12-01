@@ -186,5 +186,12 @@
   "module": {
     "run": "実行",
     "runAria": "モジュール {{name}} を実行"
+  },
+  "casePhotos": {
+    "title": "写真",
+    "open": "写真 {{index}} を開く",
+    "takenAt": "撮影日時",
+    "sha256": "SHA-256",
+    "openOriginal": "元の画像を開く"
   }
 }

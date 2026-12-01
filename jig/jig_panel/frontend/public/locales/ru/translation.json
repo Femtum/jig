@@ -186,5 +186,12 @@
   "module": {
     "run": "Запуск",
     "runAria": "Запустить модуль {{name}}"
+  },
+  "casePhotos": {
+    "title": "Фото",
+    "open": "Открыть фото {{index}}",
+    "takenAt": "Снято",
+    "sha256": "SHA-256",
+    "openOriginal": "Открыть оригинал"
   }
 }

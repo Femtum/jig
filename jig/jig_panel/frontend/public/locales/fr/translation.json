@@ -186,5 +186,12 @@
   "module": {
     "run": "Lancer",
     "runAria": "Lancer le module {{name}}"
+  },
+  "casePhotos": {
+    "title": "Photo",
+    "open": "Ouvrir la photo {{index}}",
+    "takenAt": "Prise le",
+    "sha256": "SHA-256",
+    "openOriginal": "Ouvrir l'original"
   }
 }

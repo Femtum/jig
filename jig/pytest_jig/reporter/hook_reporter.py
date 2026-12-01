@@ -297,6 +297,7 @@ class HookReporter(BaseReporter):
             DF.ASSERTION_MSG: None,
             DF.MEASUREMENTS: [],
             DF.CHART: None,
+            DF.PHOTOS: [],
         }
         for k, v in fields.items():
             key = self.generate_key(DF.MODULES, module_id, DF.CASES, case_id, k)

@@ -186,5 +186,12 @@
   "module": {
     "run": "Ejecutar",
     "runAria": "Ejecutar módulo {{name}}"
+  },
+  "casePhotos": {
+    "title": "Foto",
+    "open": "Abrir la foto {{index}}",
+    "takenAt": "Tomada",
+    "sha256": "SHA-256",
+    "openOriginal": "Abrir el original"
   }
 }
