@@ -116,6 +116,16 @@
       "aboveMaximum": "{{maximum}}以下にしてください",
       "optional": "（任意）",
       "noChoice": "— 選択 —"
+    },
+    "photo": {
+      "takePhoto": "写真を撮る",
+      "chooseFile": "ファイルを選択",
+      "uploading": "アップロード中…",
+      "uploadFailed": "アップロードに失敗しました。再試行してください",
+      "remove": "削除",
+      "count": "{{count}} / {{max}} 枚",
+      "tooFew": "少なくとも {{min}} 枚撮影してください",
+      "stillUploading": "写真のアップロード完了をお待ちください"
     }
   },
   "suiteList": {

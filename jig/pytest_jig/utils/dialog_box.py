@@ -15,6 +15,7 @@ from uuid import uuid4
 
 from jig.pytest_jig.utils.exception import ImageError, WidgetInfoError
 from jig.pytest_jig.utils.form_fields import FormAnswerError, FormField
+from jig.pytest_jig.utils.photo_store import Photo, PhotoError, find_photo
 
 
 class WidgetType(Enum):
@@ -28,6 +29,7 @@ class WidgetType(Enum):
     STEP = "step"
     MULTISTEP = "multistep"
     FORM = "form"
+    PHOTO = "photo"
 
 
 class IWidget(ABC):
@@ -322,6 +324,69 @@ class FormWidget(IWidget):
             form_field.name: form_field.convert(answers.get(form_field.name))
             for form_field in self.fields
         }
+
+
+class PhotoWidget(IWidget):
+    """Photos the operator takes, or picks, as evidence of a step.
+
+    On a phone the panel opens the rear camera; on a desktop, a file chooser.
+    Each photo is uploaded as soon as it is taken, so the answer is the list of
+    stored photos, each with its path and SHA-256. Record them on the case with
+    `set_case_artifact` so the report keeps them.
+
+    Args:
+        min_photos (int): photos required before the dialog can be answered.
+        max_photos (int): photos accepted at most.
+
+    Raises:
+        ValueError: If the bounds are not 0 <= min_photos <= max_photos
+            with max_photos >= 1.
+    """
+
+    def __init__(self, min_photos: int = 1, max_photos: int = 10) -> None:
+        super().__init__(WidgetType.PHOTO)
+        if min_photos < 0 or max_photos < 1 or min_photos > max_photos:
+            msg = "PhotoWidget needs 0 <= min_photos <= max_photos and max_photos >= 1"
+            raise ValueError(msg)
+        self.min_photos = min_photos
+        self.max_photos = max_photos
+        self.info["min_photos"] = min_photos
+        self.info["max_photos"] = max_photos
+
+    def convert_data(self, input_data: str | list | None) -> list[Photo]:
+        """Resolve the photo ids the panel sent into the stored photos.
+
+        Args:
+            input_data (str | list | None): a JSON list of photo ids, or the
+                list itself.
+
+        Returns:
+            list[Photo]: the photos, in the order the operator took them.
+
+        Raises:
+            PhotoError: If the answer is not a list of stored photo ids, or
+                holds fewer or more photos than the widget allows.
+        """
+        if input_data is None or input_data == "":
+            photo_ids: list = []
+        elif isinstance(input_data, list):
+            photo_ids = input_data
+        else:
+            try:
+                photo_ids = json.loads(input_data)
+            except json.JSONDecodeError as error:
+                msg = f"A photo answer must be a JSON list of ids, got {input_data!r}"
+                raise PhotoError(msg) from error
+        if not isinstance(photo_ids, list):
+            msg = f"A photo answer must be a JSON list of ids, got {input_data!r}"
+            raise PhotoError(msg)
+        if not self.min_photos <= len(photo_ids) <= self.max_photos:
+            msg = (
+                f"Expected {self.min_photos} to {self.max_photos} photos, "
+                f"got {len(photo_ids)}"
+            )
+            raise PhotoError(msg)
+        return [find_photo(photo_id) for photo_id in photo_ids]
 
 
 def _form_answers(input_data: str | Mapping[str, Any] | None) -> dict[str, Any]:

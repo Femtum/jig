@@ -116,6 +116,16 @@
       "aboveMaximum": "Doit être au plus {{maximum}}",
       "optional": "(facultatif)",
       "noChoice": "— choisir —"
+    },
+    "photo": {
+      "takePhoto": "Prendre une photo",
+      "chooseFile": "Choisir un fichier",
+      "uploading": "Envoi…",
+      "uploadFailed": "Échec de l'envoi, réessayez",
+      "remove": "Retirer",
+      "count": "{{count}} sur {{max}} photos",
+      "tooFew": "Prenez au moins {{min}} photo(s)",
+      "stillUploading": "Attendez la fin de l'envoi des photos"
     }
   },
   "suiteList": {

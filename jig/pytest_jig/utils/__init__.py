@@ -21,6 +21,7 @@ from jig.pytest_jig.utils.dialog_box import (
     ImageComponent,
     MultistepWidget,
     NumericInputWidget,
+    PhotoWidget,
     RadiobuttonWidget,
     StepWidget,
     TextInputWidget,
@@ -42,6 +43,7 @@ from jig.pytest_jig.utils.form_fields import (
 )
 from jig.pytest_jig.utils.machineid import machine_id
 from jig.pytest_jig.utils.node_info import NodeInfo
+from jig.pytest_jig.utils.photo_store import Photo, PhotoError
 from jig.pytest_jig.utils.progress_calculator import ProgressCalculator
 from jig.pytest_jig.utils.run_name import resolve_run_name
 
@@ -69,6 +71,9 @@ __all__ = [
     "NodeInfo",
     "NumberField",
     "NumericInputWidget",
+    "Photo",
+    "PhotoError",
+    "PhotoWidget",
     "ProgressCalculator",
     "RadiobuttonWidget",
     "RunScope",

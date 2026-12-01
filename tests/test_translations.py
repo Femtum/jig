@@ -65,6 +65,19 @@ class OperatorDialogForm(BaseModel):
     noChoice: str
 
 
+class OperatorDialogPhoto(BaseModel):
+    """Translations of the photo widget."""
+
+    takePhoto: str
+    chooseFile: str
+    uploading: str
+    uploadFailed: str
+    remove: str
+    count: str
+    tooFew: str
+    stillUploading: str
+
+
 class OperatorDialog(BaseModel):
     """A class representing an operator dialog.
 
@@ -98,6 +111,7 @@ class OperatorDialog(BaseModel):
     radioButtonError: str
     checkboxError: str
     form: OperatorDialogForm
+    photo: OperatorDialogPhoto
 
 
 class Button(BaseModel):

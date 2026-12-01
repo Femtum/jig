@@ -116,6 +116,16 @@
       "aboveMaximum": "不得大于 {{maximum}}",
       "optional": "（可选）",
       "noChoice": "— 请选择 —"
+    },
+    "photo": {
+      "takePhoto": "拍照",
+      "chooseFile": "选择文件",
+      "uploading": "上传中…",
+      "uploadFailed": "上传失败，请重试",
+      "remove": "移除",
+      "count": "{{count}} / {{max}} 张照片",
+      "tooFew": "请至少拍摄 {{min}} 张照片",
+      "stillUploading": "请等待照片上传完成"
     }
   },
   "suiteList": {

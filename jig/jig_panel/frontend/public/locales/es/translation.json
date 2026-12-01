@@ -116,6 +116,16 @@
       "aboveMaximum": "Debe ser como máximo {{maximum}}",
       "optional": "(opcional)",
       "noChoice": "— elegir —"
+    },
+    "photo": {
+      "takePhoto": "Tomar foto",
+      "chooseFile": "Elegir archivo",
+      "uploading": "Subiendo…",
+      "uploadFailed": "Error al subir, inténtelo de nuevo",
+      "remove": "Quitar",
+      "count": "{{count}} de {{max}} fotos",
+      "tooFew": "Tome al menos {{min}} foto(s)",
+      "stillUploading": "Espere a que terminen de subirse las fotos"
     }
   },
   "suiteList": {
