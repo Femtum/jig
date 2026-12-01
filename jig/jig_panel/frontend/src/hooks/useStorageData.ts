@@ -30,6 +30,24 @@ interface JsonDataResponse {
   error?: string;
 }
 
+const LIVE_POLL_INTERVAL_MS = 500;
+const HISTORY_POLL_INTERVAL_MS = 5000;
+
+/**
+ * Every row of the last full poll, with the live rows of the latest poll in
+ * place of their older copies.
+ * @param {StorageRow[]} historyRows - Rows of the last full poll.
+ * @param {StorageRow[]} liveRows - Rows of the last live poll.
+ * @returns {StorageRow[]} The merged rows.
+ */
+export const mergeRows = (
+  historyRows: StorageRow[],
+  liveRows: StorageRow[],
+): StorageRow[] => {
+  const liveIds = new Set(liveRows.map((row) => row.id));
+  return [...historyRows.filter((row) => !liveIds.has(row.id)), ...liveRows];
+};
+
 /**
  * Custom hook to fetch data from either JSON storage or CouchDB
  * Automatically detects storage type and uses appropriate method
@@ -53,22 +71,33 @@ export const useStorageData = (): StorageData => {
       });
   }, []);
 
-  // For JSON storage, poll the API endpoint
+  // For JSON storage, poll the API endpoint: the run in progress twice a
+  // second, the finished runs every few seconds. Asking for everything twice
+  // a second sends every past run each time, which stalls a phone on Wi-Fi.
   React.useEffect(() => {
     if (storageType !== "json") return;
 
-    const fetchJsonData = () => {
-      fetch("/api/json_data")
+    let historyRows: StorageRow[] = [];
+    let liveRows: StorageRow[] = [];
+    const publish = () => setJsonData(mergeRows(historyRows, liveRows));
+
+    const fetchRows = (scope: "live" | "all") => {
+      fetch(`/api/json_data?scope=${scope}`)
         .then((res) => res.json())
         .then((data: JsonDataResponse) => {
           if (data.error) {
             setJsonError(new Error(data.error));
             setJsonLoading(false);
-          } else {
-            setJsonData(data.rows);
-            setJsonLoading(false);
-            setJsonError(null);
+            return;
           }
+          if (scope === "all") {
+            historyRows = data.rows;
+          } else {
+            liveRows = data.rows;
+          }
+          publish();
+          setJsonLoading(false);
+          setJsonError(null);
         })
         .catch((err) => {
           setJsonError(err);
@@ -76,13 +105,20 @@ export const useStorageData = (): StorageData => {
         });
     };
 
-    // Initial fetch
-    fetchJsonData();
+    fetchRows("all");
+    const liveInterval = setInterval(
+      () => fetchRows("live"),
+      LIVE_POLL_INTERVAL_MS,
+    );
+    const historyInterval = setInterval(
+      () => fetchRows("all"),
+      HISTORY_POLL_INTERVAL_MS,
+    );
 
-    // Poll every 500ms for updates
-    const interval = setInterval(fetchJsonData, 500);
-
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(liveInterval);
+      clearInterval(historyInterval);
+    };
   }, [storageType]);
 
   // For CouchDB, use the existing PouchDB hook
