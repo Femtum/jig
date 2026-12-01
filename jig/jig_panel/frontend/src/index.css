@@ -165,3 +165,11 @@ body {
   background-color: var(--color-background);
   color: var(--color-foreground);
 }
+
+/* The step panel is docked on the right of a wide screen: keep the page
+   beside it rather than under it. */
+@media (min-width: 1024px) {
+  body.step-panel-open #panel-content {
+    padding-right: 34rem;
+  }
+}

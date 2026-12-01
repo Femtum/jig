@@ -194,5 +194,12 @@
     "takenAt": "Снято",
     "sha256": "SHA-256",
     "openOriginal": "Открыть оригинал"
+  },
+  "stepPanel": {
+    "label": "Текущий шаг",
+    "progress": "Выполнено {{done}} из {{total}} шагов",
+    "stop": "Остановить запуск",
+    "previous": "Назад",
+    "next": "Далее"
   }
 }

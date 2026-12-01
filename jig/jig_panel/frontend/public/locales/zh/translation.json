@@ -194,5 +194,12 @@
     "takenAt": "拍摄时间",
     "sha256": "SHA-256",
     "openOriginal": "打开原图"
+  },
+  "stepPanel": {
+    "label": "当前步骤",
+    "progress": "已完成 {{done}}/{{total}} 步",
+    "stop": "停止运行",
+    "previous": "上一步",
+    "next": "下一步"
   }
 }

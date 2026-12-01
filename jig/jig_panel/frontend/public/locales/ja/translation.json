@@ -194,5 +194,12 @@
     "takenAt": "撮影日時",
     "sha256": "SHA-256",
     "openOriginal": "元の画像を開く"
+  },
+  "stepPanel": {
+    "label": "現在のステップ",
+    "progress": "{{total}} ステップ中 {{done}} 完了",
+    "stop": "実行を停止",
+    "previous": "前へ",
+    "next": "次へ"
   }
 }

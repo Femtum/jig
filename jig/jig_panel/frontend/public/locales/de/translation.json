@@ -194,5 +194,12 @@
     "takenAt": "Aufgenommen",
     "sha256": "SHA-256",
     "openOriginal": "Original öffnen"
+  },
+  "stepPanel": {
+    "label": "Aktueller Schritt",
+    "progress": "{{done}} von {{total}} Schritten erledigt",
+    "stop": "Lauf stoppen",
+    "previous": "Zurück",
+    "next": "Weiter"
   }
 }
