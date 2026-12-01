@@ -5,6 +5,8 @@
 export interface PhotoWidgetInfo {
   min_photos?: number;
   max_photos?: number;
+  /** Token a phone uploads under after scanning the dialog's QR code. */
+  capture_token?: string;
 }
 
 export interface PhotoBounds {
@@ -103,3 +105,31 @@ export async function uploadPhoto(file: Blob): Promise<string> {
   const body = (await response.json()) as { id: string };
   return body.id;
 }
+
+/** A photo the server already holds, as the capture routes list it. */
+export interface StoredPhoto {
+  id: string;
+}
+
+/**
+ * The photos a phone sent that the dialog does not show yet, as dialog photos.
+ * @param {TakenPhoto[]} shown - The photos in the dialog.
+ * @param {StoredPhoto[]} sent - The photos listed under the capture token.
+ * @param {(id: string) => string} url - Where a stored photo is loaded from.
+ * @returns {TakenPhoto[]} The new photos, already uploaded.
+ */
+export const newCapturedPhotos = (
+  shown: TakenPhoto[],
+  sent: StoredPhoto[],
+  url: (id: string) => string,
+): TakenPhoto[] => {
+  const known = new Set(shown.map((photo) => photo.id));
+  return sent
+    .filter((photo) => !known.has(photo.id))
+    .map((photo) => ({
+      key: `captured-${photo.id}`,
+      previewUrl: url(photo.id),
+      state: "uploaded" as const,
+      id: photo.id,
+    }));
+};

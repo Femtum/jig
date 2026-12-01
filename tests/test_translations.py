@@ -86,6 +86,7 @@ class OperatorDialogPhoto(BaseModel):
     count: str
     tooFew: str
     stillUploading: str
+    scanHint: str
 
 
 class OperatorDialog(BaseModel):

@@ -125,7 +125,8 @@
       "remove": "Entfernen",
       "count": "{{count}} von {{max}} Fotos",
       "tooFew": "Mindestens {{min}} Foto(s) aufnehmen",
-      "stillUploading": "Warten Sie, bis die Fotos hochgeladen sind"
+      "stillUploading": "Warten Sie, bis die Fotos hochgeladen sind",
+      "scanHint": "Oder mit einem Telefon im selben WLAN scannen"
     }
   },
   "suiteList": {

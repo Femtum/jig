@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  newCapturedPhotos,
   photoAnswer,
   photoBounds,
   photoProblem,
@@ -52,5 +53,25 @@ describe("photoAnswer", () => {
     expect(
       photoAnswer([photo("uploaded", "a"), photo("failed"), photo("uploaded", "b")]),
     ).toBe('["a","b"]');
+  });
+});
+
+describe("newCapturedPhotos", () => {
+  it("adds the photos a phone sent, once each", () => {
+    const shown = [photo("uploaded", "a")];
+    const added = newCapturedPhotos(
+      shown,
+      [{ id: "a" }, { id: "b" }],
+      (id) => `/api/photos/${id}`,
+    );
+
+    expect(added).toEqual([
+      {
+        key: "captured-b",
+        previewUrl: "/api/photos/b",
+        state: "uploaded",
+        id: "b",
+      },
+    ]);
   });
 });

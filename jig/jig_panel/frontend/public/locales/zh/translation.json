@@ -125,7 +125,8 @@
       "remove": "移除",
       "count": "{{count}} / {{max}} 张照片",
       "tooFew": "请至少拍摄 {{min}} 张照片",
-      "stillUploading": "请等待照片上传完成"
+      "stillUploading": "请等待照片上传完成",
+      "scanHint": "或用同一 Wi-Fi 下的手机扫描"
     }
   },
   "suiteList": {

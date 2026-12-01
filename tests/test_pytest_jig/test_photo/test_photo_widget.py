@@ -55,11 +55,9 @@ def test_find_photo_refuses_an_unknown_id():
         find_photo("0" * 32)
 
 
-def test_widget_describes_its_bounds_to_the_panel():
-    widget = PhotoWidget(min_photos=2, max_photos=3).to_dict()
-
-    assert widget["type"] == "photo"
-    assert widget["info"] == {"min_photos": 2, "max_photos": 3}
+@pytest.mark.usefixtures("photo_dir")
+def test_widget_tells_the_panel_it_is_a_photo_widget():
+    assert PhotoWidget().to_dict()["type"] == "photo"
 
 
 @pytest.mark.parametrize(("low", "high"), [(-1, 3), (2, 1), (0, 0)])
@@ -93,3 +91,40 @@ def test_widget_allows_no_photo_when_none_is_required():
 def test_widget_refuses_an_answer_that_is_not_a_list():
     with pytest.raises(PhotoError):
         PhotoWidget().convert_data('{"id": 1}')
+
+
+@pytest.mark.usefixtures("photo_dir")
+def test_widget_accepts_photos_from_a_phone_until_it_is_answered():
+    widget = PhotoWidget(min_photos=0)
+    token = widget.to_dict()["info"]["capture_token"]
+    assert photo_store.is_capture_open(token)
+
+    widget.convert_data("[]")
+
+    assert not photo_store.is_capture_open(token)
+
+
+@pytest.mark.usefixtures("photo_dir")
+def test_two_widgets_never_share_a_capture_token():
+    first = PhotoWidget().to_dict()["info"]["capture_token"]
+    second = PhotoWidget().to_dict()["info"]["capture_token"]
+
+    assert first != second
+
+
+@pytest.mark.usefixtures("photo_dir")
+def test_a_capture_token_is_never_read_as_a_path():
+    assert not photo_store.is_capture_open("../../etc/passwd")
+    assert photo_store.capture_photos("../../etc/passwd") == []
+    with pytest.raises(PhotoError):
+        photo_store.open_capture("../../etc/passwd")
+
+
+def test_widget_describes_its_bounds_and_its_capture_token_to_the_panel(
+    photo_dir: Path,  # noqa: ARG001
+):
+    info = PhotoWidget(min_photos=2, max_photos=3).to_dict()["info"]
+
+    assert info["min_photos"] == 2
+    assert info["max_photos"] == 3
+    assert len(info["capture_token"]) >= 16

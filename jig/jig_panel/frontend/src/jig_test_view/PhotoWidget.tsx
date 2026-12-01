@@ -1,12 +1,15 @@
 // Copyright (c) 2026 Everypin
 // GNU General Public License v3.0 (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
 
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button, Intent, Tag } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 
+import { photoUrl } from "@/lib/casePhotos";
 import {
+  newCapturedPhotos,
   uploadPhoto,
+  type StoredPhoto,
   type PhotoBounds,
   type PhotoProblem,
   type TakenPhoto,
@@ -18,9 +21,13 @@ interface PhotoWidgetProps {
   bounds: PhotoBounds;
   /** The problem last found when the operator tried to answer. */
   problem: PhotoProblem;
+  /** Token a phone uploads under after scanning the QR code. */
+  captureToken?: string;
 }
 
 const THUMBNAIL_SIZE = 96;
+const QR_SIZE = 132;
+const CAPTURE_POLL_INTERVAL_MS = 1500;
 
 let photoCounter = 0;
 
@@ -56,8 +63,47 @@ export function PhotoWidgetComponent(
   const { t } = useTranslation();
   const cameraInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const { photos, setPhotos, bounds } = props;
+  const { photos, setPhotos, bounds, captureToken } = props;
   const remaining = bounds.max - photos.length;
+  const [captureUrl, setCaptureUrl] = useState<string | null>(null);
+
+  // A phone that scanned the QR code uploads under the capture token; the
+  // photos it sends join the dialog as they arrive. On a panel served to
+  // localhost only, there is no address to give a phone, and no code.
+  useEffect(() => {
+    if (!captureToken) {
+      return undefined;
+    }
+    const base = `/api/capture/${encodeURIComponent(captureToken)}`;
+    let stopped = false;
+    fetch(base)
+      .then((response) => (response.ok ? response.json() : { url: null }))
+      .then((body: { url: string | null }) => {
+        if (!stopped) {
+          setCaptureUrl(body.url);
+        }
+      })
+      .catch(() => setCaptureUrl(null));
+    const poll = setInterval(() => {
+      fetch(`${base}/photos`)
+        .then((response) => (response.ok ? response.json() : { photos: [] }))
+        .then((body: { photos: StoredPhoto[] }) => {
+          if (stopped) {
+            return;
+          }
+          setPhotos((current) => {
+            const added = newCapturedPhotos(current, body.photos, photoUrl);
+            const room = Math.max(bounds.max - current.length, 0);
+            return added.length ? [...current, ...added.slice(0, room)] : current;
+          });
+        })
+        .catch(() => undefined);
+    }, CAPTURE_POLL_INTERVAL_MS);
+    return () => {
+      stopped = true;
+      clearInterval(poll);
+    };
+  }, [captureToken, bounds.max, setPhotos]);
   // The local files, kept so a failed upload can be retried without retaking it.
   const retryFiles = useRef(new Map<string, File>());
 
@@ -152,6 +198,21 @@ export function PhotoWidgetComponent(
           onChange={handleFiles}
         />
       </div>
+      {captureUrl && captureToken && (
+        <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+          <img
+            src={`/api/capture/${encodeURIComponent(captureToken)}/qr.svg`}
+            alt={captureUrl}
+            width={QR_SIZE}
+            height={QR_SIZE}
+            style={{ background: "#fff", padding: 6, borderRadius: 4 }}
+          />
+          <div style={{ fontSize: "0.9em" }}>
+            <div>{t("operatorDialog.photo.scanHint")}</div>
+            <div style={{ opacity: 0.7, wordBreak: "break-all" }}>{captureUrl}</div>
+          </div>
+        </div>
+      )}
       <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
         {photos.map((photo) => (
           <div

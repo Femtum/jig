@@ -127,6 +127,8 @@ interface WidgetInfo {
   /** The fewest and most photos a photo widget accepts. */
   min_photos?: number;
   max_photos?: number;
+  /** Token a phone uploads to a photo widget under. */
+  capture_token?: string;
 }
 
 /**
@@ -1198,6 +1200,7 @@ export function StartConfirmationDialog(props: Readonly<Props>): JSX.Element {
             setPhotos={setPhotos}
             bounds={bounds}
             problem={shownPhotoProblem && photoProblem(photos, bounds.min)}
+            captureToken={props.widget_info?.capture_token}
           />
         )}
         <p> </p>

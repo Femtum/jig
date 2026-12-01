@@ -70,7 +70,7 @@ def read_rows(
                 "key": doc_id,
                 "value": {"rev": data.get("_rev", "1-0")},
                 "doc": data,
-            }
+            },
         )
     return rows
 
