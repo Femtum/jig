@@ -12,6 +12,7 @@ dialog is open, so a scanned code cannot reach another step.
 from __future__ import annotations
 
 import html
+import logging
 from typing import Final
 
 import qrcode
@@ -29,6 +30,7 @@ from jig.pytest_jig.utils.photo_store import (
     save_photo,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -78,6 +80,7 @@ async def post_capture_photo(token: str, request: Request) -> dict:
         HTTPException: 404 once the dialog is answered, 400 if not a photo.
     """
     _require_open(token)
+    logger.info("Capture %s: receiving a photo", token[:6])
     try:
         content_type = request.headers.get("content-type", "")
         photo = save_photo(await request.body(), content_type)
@@ -152,17 +155,49 @@ const status = document.getElementById("status");
 const sent = document.getElementById("sent");
 const say = {{sending: "{text['sending']}", sent: "{text['sent']}",
               failed: "{text['failed']}"}};
-async function send(file) {{
-  status.textContent = say.sending;
-  const response = await fetch(location.pathname.replace("/capture/",
-    "/api/capture/") + "/photos", {{method: "POST",
-    headers: {{"Content-Type": file.type || "image/jpeg"}}, body: file}});
-  if (!response.ok) {{ status.textContent = say.failed; return; }}
-  const {{id}} = await response.json();
-  const image = document.createElement("img");
-  image.src = "/api/photos/" + id;
-  sent.prepend(image);
-  status.textContent = say.sent;
+const uploadUrl =
+  location.pathname.replace("/capture/", "/api/capture/") + "/photos";
+const megabytes = (bytes) => (bytes / 1048576).toFixed(1) + " MB";
+// XMLHttpRequest rather than fetch: it reports upload progress, and a
+// network error or a timeout ends the wait with a message instead of
+// leaving "Sending…" on screen forever.
+function send(file) {{
+  return new Promise((resolve) => {{
+    const request = new XMLHttpRequest();
+    request.open("POST", uploadUrl);
+    request.setRequestHeader("Content-Type", file.type || "image/jpeg");
+    request.timeout = 180000;
+    request.upload.onprogress = (event) => {{
+      const done = event.lengthComputable
+        ? Math.round((100 * event.loaded) / event.total) + " %"
+        : "";
+      status.textContent =
+        say.sending + " " + done + " (" + megabytes(file.size) + ")";
+    }};
+    const fail = (why) => {{
+      status.textContent = say.failed + " (" + why + ")";
+      resolve();
+    }};
+    request.onerror = () => fail("network error");
+    request.ontimeout = () => fail("timed out");
+    request.onload = () => {{
+      if (request.status !== 200) {{
+        let detail = request.status;
+        try {{
+          detail = JSON.parse(request.responseText).detail || detail;
+        }} catch (e) {{}}
+        fail(detail);
+        return;
+      }}
+      const image = document.createElement("img");
+      image.src = "/api/photos/" + JSON.parse(request.responseText).id;
+      sent.prepend(image);
+      status.textContent = say.sent;
+      resolve();
+    }};
+    status.textContent = say.sending + " (" + megabytes(file.size) + ")";
+    request.send(file);
+  }});
 }}
 for (const input of document.querySelectorAll("input")) {{
   input.addEventListener("change", async () => {{
