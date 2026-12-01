@@ -200,6 +200,11 @@
     "progress": "{{done}} étapes sur {{total}} faites",
     "stop": "Arrêter l'exécution",
     "previous": "Précédent",
-    "next": "Suivant"
+    "next": "Suivant",
+    "waiting": "Étape en attente",
+    "resize": "Redimensionner le panneau",
+    "hide": "Masquer le panneau",
+    "showSteps": "Afficher les {{count}} étapes",
+    "hideSteps": "Masquer les étapes"
   }
 }

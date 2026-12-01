@@ -73,6 +73,11 @@ class StepPanel(BaseModel):
     stop: str
     previous: str
     next: str
+    waiting: str
+    resize: str
+    hide: str
+    showSteps: str
+    hideSteps: str
 
 
 class CasePhotos(BaseModel):

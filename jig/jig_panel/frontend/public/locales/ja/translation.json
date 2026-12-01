@@ -200,6 +200,11 @@
     "progress": "{{total}} ステップ中 {{done}} 完了",
     "stop": "実行を停止",
     "previous": "前へ",
-    "next": "次へ"
+    "next": "次へ",
+    "waiting": "待機中のステップ",
+    "resize": "パネルのサイズを変更",
+    "hide": "パネルを隠す",
+    "showSteps": "{{count}} ステップを表示",
+    "hideSteps": "ステップを隠す"
   }
 }

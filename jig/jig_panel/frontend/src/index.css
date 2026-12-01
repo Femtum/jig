@@ -170,6 +170,6 @@ body {
    beside it rather than under it. */
 @media (min-width: 1024px) {
   body.step-panel-open #panel-content {
-    padding-right: 34rem;
+    padding-right: var(--step-panel-width, 34rem);
   }
 }

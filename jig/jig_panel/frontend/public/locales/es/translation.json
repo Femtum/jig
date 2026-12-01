@@ -200,6 +200,11 @@
     "progress": "{{done}} de {{total}} pasos hechos",
     "stop": "Detener la ejecución",
     "previous": "Anterior",
-    "next": "Siguiente"
+    "next": "Siguiente",
+    "waiting": "Paso en espera",
+    "resize": "Cambiar el tamaño del panel",
+    "hide": "Ocultar el panel",
+    "showSteps": "Mostrar los {{count}} pasos",
+    "hideSteps": "Ocultar los pasos"
   }
 }
