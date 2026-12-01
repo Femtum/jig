@@ -30,9 +30,10 @@ const initializeI18n = async () => {
         escapeValue: false,
       },
       backend: {
-        loadPath: "/locales/{{lng}}/translation.json",
-        // Translations must be revalidated against the server: a browser
-        // serving them from its cache renders the keys of a newer panel build.
+        // The build id in the URL makes each build fetch its own translations:
+        // revalidation alone did not stop a browser from answering a new build
+        // with the cached file of an older one, which renders raw keys.
+        loadPath: `/locales/{{lng}}/translation.json?build=${__PANEL_BUILD__}`,
         requestOptions: { cache: "no-cache" },
       },
     });

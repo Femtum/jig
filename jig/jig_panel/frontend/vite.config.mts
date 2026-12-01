@@ -44,6 +44,9 @@ export default defineConfig({
     // By default, Vite doesn't include shims for NodeJS/
     // necessary for segment analytics lib to work
     global: {},
+    // Identifies this build. The translations are fetched with it in their
+    // URL, so a browser holding the files of an older build cannot serve them.
+    __PANEL_BUILD__: JSON.stringify(Date.now().toString(36)),
   },
   optimizeDeps: {
     esbuildOptions: {
