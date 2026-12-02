@@ -87,4 +87,111 @@ describe("StepCard", () => {
 
     expect(answers()).toEqual([{ result: "confirm", data: encodeText("Crate B") }]);
   });
+
+  it("draws the HTML a multistep page carries", () => {
+    const dialogBox: DialogBoxProps = {
+      dialog_text: "Wire the bench.",
+      visible: true,
+      id: "dialog-1",
+      pass_fail: false,
+      widget: {
+        type: WidgetType.Multistep,
+        info: {
+          steps: [
+            {
+              info: {
+                title: "Connector J3",
+                html: { code_or_url: "<p>Plug J3</p>", is_raw_html: true },
+              },
+            },
+          ],
+        },
+      },
+    };
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <StepCard dialogBox={dialogBox} caseName="2. Wiring" />
+      </I18nextProvider>,
+    );
+
+    expect(screen.getByTitle("Connector J3")).toHaveAttribute(
+      "srcdoc",
+      "<p>Plug J3</p>",
+    );
+  });
+
+  it("loads the address a multistep page links to", () => {
+    const dialogBox: DialogBoxProps = {
+      dialog_text: "Wire the bench.",
+      visible: true,
+      id: "dialog-1",
+      pass_fail: false,
+      widget: {
+        type: WidgetType.Multistep,
+        info: {
+          steps: [
+            {
+              info: {
+                title: "Connector J3",
+                html: {
+                  code_or_url: "http://bench.local/j3.html",
+                  is_raw_html: false,
+                },
+              },
+            },
+          ],
+        },
+      },
+    };
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <StepCard dialogBox={dialogBox} caseName="2. Wiring" />
+      </I18nextProvider>,
+    );
+
+    expect(screen.getByTitle("Connector J3")).toHaveAttribute(
+      "src",
+      "http://bench.local/j3.html",
+    );
+  });
+
+  it("puts each line of a multistep page's text in its own paragraph", () => {
+    const dialogBox: DialogBoxProps = {
+      dialog_text: "Wire the bench.",
+      visible: true,
+      id: "dialog-1",
+      pass_fail: false,
+      widget: {
+        type: WidgetType.Multistep,
+        info: {
+          steps: [
+            {
+              info: {
+                title: "Connector J3",
+                text: "Plug J3.\nTighten both screws.",
+              },
+            },
+          ],
+        },
+      },
+    };
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <StepCard dialogBox={dialogBox} caseName="2. Wiring" />
+      </I18nextProvider>,
+    );
+
+    expect(
+      screen.getAllByText(/Plug J3\.|Tighten both screws\./).map((line) => ({
+        tag: line.tagName,
+        text: line.textContent,
+      })),
+    ).toEqual([
+      { tag: "P", text: "Plug J3." },
+      { tag: "P", text: "Tighten both screws." },
+    ]);
+  });
 });

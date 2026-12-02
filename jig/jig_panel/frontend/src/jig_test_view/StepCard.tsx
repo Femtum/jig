@@ -31,11 +31,16 @@ import type { DialogBoxProps } from "./TestSuite";
 
 const BASE_FONT_SIZE = 14;
 
+interface HtmlContent {
+  code_or_url?: string;
+  is_raw_html?: boolean;
+}
+
 interface StepInfo {
   title: string;
   text?: string;
   image?: { base64?: string };
-  html?: { code_or_url?: string; is_raw_html?: boolean };
+  html?: HtmlContent;
 }
 
 interface WidgetInfo {
@@ -162,11 +167,7 @@ export function StepCard(props: Readonly<StepCardProps>): JSX.Element {
       </h2>
 
       <div className="space-y-1.5 text-muted-foreground">
-        {dialogBox.dialog_text.split("\n").map((line, index) => (
-          <p key={index} className={cn(!line.trim() && "h-2")}>
-            {line}
-          </p>
-        ))}
+        <TextLines text={dialogBox.dialog_text} />
       </div>
 
       {dialogBox.image?.base64 && (
@@ -177,12 +178,9 @@ export function StepCard(props: Readonly<StepCardProps>): JSX.Element {
         />
       )}
       {dialogBox.html?.code_or_url && (
-        <iframe
+        <HtmlFrame
+          html={dialogBox.html}
           title={dialogBox.title_bar ?? props.caseName}
-          className="h-[45vh] w-full rounded-lg border"
-          {...(dialogBox.html.is_raw_html
-            ? { srcDoc: dialogBox.html.code_or_url }
-            : { src: dialogBox.html.code_or_url })}
         />
       )}
 
@@ -261,12 +259,22 @@ export function StepCard(props: Readonly<StepCardProps>): JSX.Element {
               {page + 1} / {pages.length}
             </span>
           </div>
-          {pages[page].info.text && <p>{pages[page].info.text}</p>}
+          {pages[page].info.text && (
+            <div className="space-y-1.5">
+              <TextLines text={pages[page].info.text} />
+            </div>
+          )}
           {pages[page].info.image?.base64 && (
             <img
               src={`data:image/png;base64,${pages[page].info.image?.base64}`}
               alt=""
               className="max-h-[40vh] w-full rounded-md object-contain"
+            />
+          )}
+          {pages[page].info.html?.code_or_url && (
+            <HtmlFrame
+              html={pages[page].info.html}
+              title={pages[page].info.title}
             />
           )}
           <div className="flex justify-between">
@@ -339,6 +347,30 @@ export function StepCard(props: Readonly<StepCardProps>): JSX.Element {
         )}
       </div>
     </div>
+  );
+}
+
+function TextLines(props: { text: string }): JSX.Element {
+  return (
+    <>
+      {props.text.split("\n").map((line, index) => (
+        <p key={index} className={cn(!line.trim() && "h-2")}>
+          {line}
+        </p>
+      ))}
+    </>
+  );
+}
+
+function HtmlFrame(props: { html: HtmlContent; title: string }): JSX.Element {
+  return (
+    <iframe
+      title={props.title}
+      className="h-[45vh] w-full rounded-lg border"
+      {...(props.html.is_raw_html
+        ? { srcDoc: props.html.code_or_url }
+        : { src: props.html.code_or_url })}
+    />
   );
 }
 
