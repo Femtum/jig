@@ -271,15 +271,6 @@ class ConfigManager(metaclass=SingletonMeta):
         self._config.stand_cloud.api_key = (
             sc_api_key if sc_api_key is not None else self._config.stand_cloud.api_key
         )
-
-        # The panel host may be chosen per launch, e.g. 0.0.0.0 to reach the
-        # panel from a tablet, without editing a jig.toml that is committed.
-        # The pytest process inherits the variable, so both processes agree
-        # on the live document, whose id is built from the host.
-        frontend_host = getenv("JIG_FRONTEND_HOST")
-        if frontend_host:
-            self._config.frontend.host = frontend_host
-            self._config.database.doc_id = self._config.get_doc_id()
         return self._config
 
     def set_current_test_config(self, config_name: str) -> None:
