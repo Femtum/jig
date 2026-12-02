@@ -4,7 +4,10 @@
 
 from __future__ import annotations
 
-from jig.pytest_jig.utils.const import RunScope
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from jig.pytest_jig.utils.const import RunScope
 
 
 def resolve_run_name(requested: str | None, scope: RunScope) -> str:
