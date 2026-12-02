@@ -6,6 +6,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import type { PendingDialog } from "@/lib/pendingDialog";
 
+import { WidgetType } from "./DialogBox";
 import { STEP_PANEL_OPEN_CLASS, StepPanel } from "./StepPanel";
 import type { TestRunI } from "./SuiteList";
 
@@ -100,6 +101,46 @@ describe("StepPanel", () => {
     );
 
     expect(screen.getByRole("complementary")).toBeInTheDocument();
+  });
+
+  it("keeps what the operator typed while the panel was hidden", async () => {
+    const run = {
+      status: "run",
+      modules: {
+        "installation/test_reception": {
+          name: "Reception",
+          cases: {
+            test_serial: { name: "1. Serial number", status: "run", msg: null },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const pending: PendingDialog = {
+      moduleId: "installation/test_reception",
+      caseId: "test_serial",
+      caseName: "1. Serial number",
+      dialogBox: {
+        title_bar: "Serial number",
+        dialog_text: "Read the label.",
+        visible: true,
+        id: "dialog-2",
+        pass_fail: false,
+        widget: { type: WidgetType.TextInput, info: {} },
+      },
+    };
+    render(
+      <I18nextProvider i18n={i18n}>
+        <StepPanel run={run} pending={pending} />
+      </I18nextProvider>,
+    );
+    await userEvent.type(screen.getByRole("textbox"), "LH 42");
+
+    await userEvent.click(screen.getByRole("button", { name: "Hide the panel" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: /Step waiting: Serial number/ }),
+    );
+
+    expect(screen.getByRole("textbox")).toHaveValue("LH 42");
   });
 
   it("widens with the arrow keys and remembers the width", async () => {
