@@ -112,20 +112,23 @@ export interface StoredPhoto {
 }
 
 /**
- * The photos a phone sent that the dialog does not show yet, as dialog photos.
+ * The photos a phone sent that the dialog neither shows nor had removed, as
+ * dialog photos.
  * @param {TakenPhoto[]} shown - The photos in the dialog.
+ * @param {ReadonlySet<string>} removedIds - Ids the operator removed from it.
  * @param {StoredPhoto[]} sent - The photos listed under the capture token.
  * @param {(id: string) => string} url - Where a stored photo is loaded from.
  * @returns {TakenPhoto[]} The new photos, already uploaded.
  */
 export const newCapturedPhotos = (
   shown: TakenPhoto[],
+  removedIds: ReadonlySet<string>,
   sent: StoredPhoto[],
   url: (id: string) => string,
 ): TakenPhoto[] => {
-  const known = new Set(shown.map((photo) => photo.id));
+  const shownIds = new Set(shown.map((photo) => photo.id));
   return sent
-    .filter((photo) => !known.has(photo.id))
+    .filter((photo) => !shownIds.has(photo.id) && !removedIds.has(photo.id))
     .map((photo) => ({
       key: `captured-${photo.id}`,
       previewUrl: url(photo.id),

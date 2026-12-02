@@ -61,6 +61,26 @@ describe("newCapturedPhotos", () => {
     const shown = [photo("uploaded", "a")];
     const added = newCapturedPhotos(
       shown,
+      new Set(),
+      [{ id: "a" }, { id: "b" }],
+      (id) => `/api/photos/${id}`,
+    );
+
+    expect(added).toEqual([
+      {
+        key: "captured-b",
+        previewUrl: "/api/photos/b",
+        state: "uploaded",
+        id: "b",
+      },
+    ]);
+  });
+
+  it("leaves out a photo the operator removed from the dialog", () => {
+    const shown: TakenPhoto[] = [];
+    const added = newCapturedPhotos(
+      shown,
+      new Set(["a"]),
       [{ id: "a" }, { id: "b" }],
       (id) => `/api/photos/${id}`,
     );
