@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   applyPollOutcome,
+  isRunBoundary,
   mergeRows,
   type JsonPollState,
   type PollOutcome,
@@ -172,5 +173,92 @@ describe("applyPollOutcome", () => {
       liveError: new Error("timeout"),
       hasAnswered: true,
     });
+  });
+});
+
+describe("isRunBoundary", () => {
+  it("is a boundary when the live run stops", () => {
+    const previousLiveRows: StorageRow[] = [
+      {
+        id: "live",
+        key: "live",
+        value: { rev: "1" },
+        doc: { _id: "live", start_time: 100, stop_time: undefined },
+      },
+    ];
+    const liveRows: StorageRow[] = [
+      {
+        id: "live",
+        key: "live",
+        value: { rev: "2" },
+        doc: { _id: "live", start_time: 100, stop_time: 160 },
+      },
+    ];
+
+    const isBoundary = isRunBoundary(previousLiveRows, liveRows);
+
+    expect(isBoundary).toBe(true);
+  });
+
+  it("is a boundary when the next run starts", () => {
+    const previousLiveRows: StorageRow[] = [
+      {
+        id: "live",
+        key: "live",
+        value: { rev: "2" },
+        doc: { _id: "live", start_time: 100, stop_time: 160 },
+      },
+    ];
+    const liveRows: StorageRow[] = [
+      {
+        id: "live",
+        key: "live",
+        value: { rev: "3" },
+        doc: { _id: "live", start_time: 200, stop_time: undefined },
+      },
+    ];
+
+    const isBoundary = isRunBoundary(previousLiveRows, liveRows);
+
+    expect(isBoundary).toBe(true);
+  });
+
+  it("is a boundary when the live document appears", () => {
+    const previousLiveRows: StorageRow[] = [];
+    const liveRows: StorageRow[] = [
+      {
+        id: "live",
+        key: "live",
+        value: { rev: "1" },
+        doc: { _id: "live", start_time: 100, stop_time: undefined },
+      },
+    ];
+
+    const isBoundary = isRunBoundary(previousLiveRows, liveRows);
+
+    expect(isBoundary).toBe(true);
+  });
+
+  it("is not a boundary while the same run goes on", () => {
+    const previousLiveRows: StorageRow[] = [
+      {
+        id: "live",
+        key: "live",
+        value: { rev: "1" },
+        doc: { _id: "live", start_time: 100, stop_time: undefined },
+      },
+    ];
+    const liveRows: StorageRow[] = [
+      {
+        id: "live",
+        key: "live",
+        value: { rev: "2" },
+        doc: { _id: "live", start_time: 100, stop_time: undefined },
+      },
+    ];
+
+    const isBoundary = isRunBoundary(previousLiveRows, liveRows);
+
+    expect(isBoundary).toBe(false);
   });
 });

@@ -48,6 +48,18 @@ export const mergeRows = (
   return [...historyRows.filter((row) => !liveIds.has(row.id)), ...liveRows];
 };
 
+const runTimes = (liveRows: StorageRow[]): string =>
+  liveRows
+    .map((row) => `${row.id}:${row.doc?.start_time}:${row.doc?.stop_time}`)
+    .join("|");
+
+// A run starting or stopping is when the finished runs change: the stopped
+// run is stored as a new document, and the next start overwrites the live one.
+export const isRunBoundary = (
+  previousLiveRows: StorageRow[],
+  liveRows: StorageRow[],
+): boolean => runTimes(previousLiveRows) !== runTimes(liveRows);
+
 export type PollScope = "live" | "all";
 
 export type PollOutcome =
@@ -106,16 +118,31 @@ export const useStorageData = (): StorageData => {
   }, []);
 
   // For JSON storage, poll the API endpoint: the run in progress twice a
-  // second, the finished runs every few seconds. Asking for everything twice
-  // a second sends every past run each time, which stalls a phone on Wi-Fi.
+  // second, the finished runs every few seconds and whenever a run starts or
+  // stops. Asking for everything twice a second sends every past run each
+  // time, which stalls a phone on Wi-Fi.
   React.useEffect(() => {
     if (storageType !== "json") return;
+
+    let lastLiveRows: StorageRow[] | null = null;
 
     const settle = (outcome: PollOutcome) => {
       if ("error" in outcome && outcome.scope === "all") {
         console.error("Failed to fetch the finished runs:", outcome.error);
       }
       setJsonPoll((state) => applyPollOutcome(state, outcome));
+      if ("rows" in outcome && outcome.scope === "live") {
+        refreshHistoryAtRunBoundary(outcome.rows);
+      }
+    };
+
+    const refreshHistoryAtRunBoundary = (liveRows: StorageRow[]) => {
+      const isBoundary =
+        lastLiveRows !== null && isRunBoundary(lastLiveRows, liveRows);
+      lastLiveRows = liveRows;
+      if (isBoundary) {
+        fetchRows("all");
+      }
     };
 
     const fetchRows = (scope: PollScope) => {

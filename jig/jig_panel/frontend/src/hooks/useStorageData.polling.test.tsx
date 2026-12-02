@@ -1,0 +1,147 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useStorageData } from "./useStorageData";
+
+vi.mock("use-pouchdb", () => ({
+  useAllDocs: () => ({ rows: [], state: "done", loading: false, error: null }),
+}));
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("useStorageData with JSON storage", () => {
+  it("asks for the finished runs again as soon as the live run stops", async () => {
+    const liveAnswers = [
+      { _id: "live", start_time: 100 },
+      { _id: "live", start_time: 100, stop_time: 160 },
+    ];
+    const fetchMock = vi.fn(async (url: string) => ({
+      json: async () => {
+        if (url === "/api/storage_type") return { storage_type: "json" };
+        if (url === "/api/json_data?scope=all") return { rows: [] };
+        const doc = liveAnswers.shift();
+        return { rows: [{ id: "live", key: "live", value: { rev: "1" }, doc }] };
+      },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    renderHook(() => useStorageData());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1100);
+    });
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/api/storage_type",
+      "/api/json_data?scope=all",
+      "/api/json_data?scope=live",
+      "/api/json_data?scope=live",
+      "/api/json_data?scope=all",
+    ]);
+  });
+
+  it("waits for the next interval while the same run goes on", async () => {
+    const liveAnswers = [
+      { _id: "live", start_time: 100 },
+      { _id: "live", start_time: 100 },
+    ];
+    const fetchMock = vi.fn(async (url: string) => ({
+      json: async () => {
+        if (url === "/api/storage_type") return { storage_type: "json" };
+        if (url === "/api/json_data?scope=all") return { rows: [] };
+        const doc = liveAnswers.shift();
+        return { rows: [{ id: "live", key: "live", value: { rev: "1" }, doc }] };
+      },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    renderHook(() => useStorageData());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1100);
+    });
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/api/storage_type",
+      "/api/json_data?scope=all",
+      "/api/json_data?scope=live",
+      "/api/json_data?scope=live",
+    ]);
+  });
+
+  it("keeps the live run on screen when a later poll of the finished runs fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const historyAnswers = [{ rows: [] }];
+    const fetchMock = vi.fn(async (url: string) => ({
+      json: async () => {
+        if (url === "/api/storage_type") return { storage_type: "json" };
+        if (url === "/api/json_data?scope=all") {
+          const answer = historyAnswers.shift();
+          if (!answer) throw new Error("timeout");
+          return answer;
+        }
+        return {
+          rows: [
+            { id: "live", key: "live", value: { rev: "1" }, doc: { _id: "live" } },
+          ],
+        };
+      },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { result } = renderHook(() => useStorageData());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5100);
+    });
+
+    expect(result.current).toEqual({
+      rows: [
+        { id: "live", key: "live", value: { rev: "1" }, doc: { _id: "live" } },
+      ],
+      state: "done",
+      loading: false,
+      error: null,
+    });
+  });
+
+  it("reports the storage as failed when the live poll fails", async () => {
+    const fetchMock = vi.fn(async (url: string) => ({
+      json: async () => {
+        if (url === "/api/storage_type") return { storage_type: "json" };
+        if (url === "/api/json_data?scope=all") return { rows: [] };
+        throw new Error("timeout");
+      },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { result } = renderHook(() => useStorageData());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600);
+    });
+
+    expect(result.current).toEqual({
+      rows: [],
+      state: "error",
+      loading: false,
+      error: new Error("timeout"),
+    });
+  });
+});
