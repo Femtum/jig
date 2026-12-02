@@ -13,11 +13,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Final
 
 from fastapi import FastAPI, Query, Request
-from fastapi.middleware.gzip import GZipMiddleware
 
 from jig.common.config import ConfigManager, StorageType
 from jig.jig_panel.dialog_answer import decode_dialog_answer
-from jig.jig_panel.json_rows import RowScope, read_rows
 from jig.jig_panel.photos import router as photos_router
 from jig.jig_panel.static_files import SpaStaticFiles
 from jig.jig_panel.storage_status import build_storage_status
@@ -55,7 +53,6 @@ async def lifespan_sync_scheduler(app: FastAPI) -> AsyncGenerator[Any, Any]:
 
 # Initialize application state
 app = FastAPI(lifespan=lifespan_sync_scheduler)
-app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.include_router(photos_router)
 app.state.pytest_wrp = PyTestWrapper()
 app.state.sc_synchronizer = StandCloudSynchronizer()
@@ -393,12 +390,8 @@ def get_storage_status() -> dict:
 
 
 @app.get("/api/json_data")
-def get_json_data(scope: RowScope = RowScope.ALL) -> dict:
+def get_json_data() -> dict:
     """Get test run data from JSON storage.
-
-    Args:
-        scope (RowScope): `live` for the run in progress alone, which the
-            panel polls twice a second; `all` adds the finished runs.
 
     Returns:
         dict: Test run data from JSON files
@@ -420,11 +413,35 @@ def get_json_data(scope: RowScope = RowScope.ALL) -> dict:
                 / "storage"
                 / "statestore",
             )
-        rows = read_rows(storage_dir, config_manager.config.database.doc_id, scope)
+
+        if not storage_dir.exists():
+            return {"rows": [], "total_rows": 0}
+
+        rows = []
+        for json_file in storage_dir.glob("*.json"):
+            data = _read_json_history_file(json_file)
+            if data is None:
+                continue
+            doc_id = data.get("_id", json_file.stem)
+            rows.append({
+                "id": doc_id,
+                "key": doc_id,
+                "value": {"rev": data.get("_rev", "1-0")},
+                "doc": data,
+            })
+
         return {"rows": rows, "total_rows": len(rows)}
     except Exception as exc:
         logger.exception("Error reading JSON storage")
         return {"error": str(exc), "rows": [], "total_rows": 0}
+
+def _read_json_history_file(json_file: Path) -> dict | None:
+    try:
+        with json_file.open("r") as f:
+            return json.load(f)
+    except (OSError, json.JSONDecodeError) as exc:
+        logger.warning(f"Error reading {json_file}: {exc}")
+        return None
 
 if "DEBUG_FRONTEND" not in os.environ:
     app.mount(
