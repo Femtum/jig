@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import i18n from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -21,6 +21,7 @@ beforeAll(async () => {
         chooseFile: "Choose file",
         count: "{{count}} of {{max}} photos",
         scanHint: "Or scan with a phone",
+        remove: "Remove",
       },
     },
   });
@@ -90,5 +91,37 @@ describe("PhotoWidgetComponent with a phone", () => {
     });
 
     expect(screen.getByTestId("ids")).toHaveTextContent("p1,p2");
+  });
+
+  it("does not bring back a phone photo the operator removed", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", serve(URL_ON_HOTSPOT, ["p1", "p2"]));
+    render(<Harness captureToken={TOKEN} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1600);
+    });
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1600);
+    });
+
+    expect(screen.getByTestId("ids").textContent).toBe("p2");
+  });
+
+  it("takes the next phone photo once a removed one leaves a place", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", serve(URL_ON_HOTSPOT, ["p1", "p2", "p3", "p4"]));
+    render(<Harness captureToken={TOKEN} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1600);
+    });
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1600);
+    });
+
+    expect(screen.getByTestId("ids").textContent).toBe("p2,p3,p4");
   });
 });

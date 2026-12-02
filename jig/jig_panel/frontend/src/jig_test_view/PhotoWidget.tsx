@@ -68,6 +68,9 @@ export function PhotoWidgetComponent(
   const { photos, setPhotos, bounds, captureToken } = props;
   const remaining = bounds.max - photos.length;
   const [captureUrl, setCaptureUrl] = useState<string | null>(null);
+  // The phone's photos stay listed under the capture token after the operator
+  // removes them here, so the poll must be told not to bring them back.
+  const removedIds = useRef(new Set<string>());
 
   // A phone that scanned the QR code uploads under the capture token; the
   // photos it sends join the dialog as they arrive. On a panel served to
@@ -94,7 +97,12 @@ export function PhotoWidgetComponent(
             return;
           }
           setPhotos((current) => {
-            const added = newCapturedPhotos(current, body.photos, photoUrl);
+            const added = newCapturedPhotos(
+              current,
+              removedIds.current,
+              body.photos,
+              photoUrl,
+            );
             const room = Math.max(bounds.max - current.length, 0);
             return added.length ? [...current, ...added.slice(0, room)] : current;
           });
@@ -146,6 +154,10 @@ export function PhotoWidgetComponent(
   };
 
   const removePhoto = (key: string) => {
+    const removedId = photos.find((photo) => photo.key === key)?.id;
+    if (removedId) {
+      removedIds.current.add(removedId);
+    }
     setPhotos((current) => {
       const removed = current.find((photo) => photo.key === key);
       if (removed) {
