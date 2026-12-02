@@ -3,6 +3,8 @@
 
 """Static file serving with SPA fallback for client-side routes."""
 
+from http import HTTPStatus
+
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
 from starlette.staticfiles import StaticFiles
@@ -13,9 +15,10 @@ class SpaStaticFiles(StaticFiles):
     """Serves the built panel, falling back to index.html for client-side routes."""
 
     async def get_response(self, path: str, scope: Scope) -> Response:
+        """Serve index.html for an unknown path that is not an API route."""
         try:
             return await super().get_response(path, scope)
         except StarletteHTTPException as exc:
-            if exc.status_code != 404 or path.startswith("api/"):
+            if exc.status_code != HTTPStatus.NOT_FOUND or path.startswith("api/"):
                 raise
             return await super().get_response("index.html", scope)
