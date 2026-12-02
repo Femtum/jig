@@ -138,24 +138,19 @@ export const useStorageData = (): StorageData => {
   React.useEffect(() => {
     if (storageType !== "json") return;
 
-    let lastLiveRows: StorageRow[] | null = null;
+    let pollState = INITIAL_JSON_POLL_STATE;
     let sentCount = 0;
 
     const settle = (outcome: PollOutcome) => {
       if ("error" in outcome && outcome.scope === "all") {
         console.error("Failed to fetch the finished runs:", outcome.error);
       }
-      setJsonPoll((state) => applyPollOutcome(state, outcome));
-      if ("rows" in outcome && outcome.scope === "live") {
-        refreshHistoryAtRunBoundary(outcome.rows);
-      }
-    };
-
-    const refreshHistoryAtRunBoundary = (liveRows: StorageRow[]) => {
-      const isBoundary =
-        lastLiveRows !== null && isRunBoundary(lastLiveRows, liveRows);
-      lastLiveRows = liveRows;
-      if (isBoundary) {
+      const previous = pollState;
+      pollState = applyPollOutcome(previous, outcome);
+      setJsonPoll(pollState);
+      // The first live answer is no boundary: the first full poll is as recent.
+      const hadLiveAnswer = previous.lastSentOrder.live > 0;
+      if (hadLiveAnswer && isRunBoundary(previous.liveRows, pollState.liveRows)) {
         fetchRows("all");
       }
     };

@@ -140,6 +140,84 @@ describe("useStorageData with JSON storage", () => {
     ]);
   });
 
+  it("does not ask for the finished runs again when an older live poll answers last", async () => {
+    let answerSecondLivePoll: (answer: object) => void = () => undefined;
+    const liveAnswers = [
+      Promise.resolve({
+        rows: [
+          {
+            id: "live",
+            key: "live",
+            value: { rev: "1" },
+            doc: { _id: "live", start_time: 100 },
+          },
+        ],
+      }),
+      new Promise<object>((resolve) => {
+        answerSecondLivePoll = resolve;
+      }),
+      Promise.resolve({
+        rows: [
+          {
+            id: "live",
+            key: "live",
+            value: { rev: "2" },
+            doc: { _id: "live", start_time: 100, stop_time: 160 },
+          },
+        ],
+      }),
+      Promise.resolve({
+        rows: [
+          {
+            id: "live",
+            key: "live",
+            value: { rev: "2" },
+            doc: { _id: "live", start_time: 100, stop_time: 160 },
+          },
+        ],
+      }),
+    ];
+    const fetchMock = vi.fn(async (url: string) => ({
+      json: async () => {
+        if (url === "/api/storage_type") return { storage_type: "json" };
+        if (url === "/api/json_data?scope=all") return { rows: [] };
+        return liveAnswers.shift();
+      },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    renderHook(() => useStorageData());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1600);
+    });
+
+    await act(async () => {
+      answerSecondLivePoll({
+        rows: [
+          {
+            id: "live",
+            key: "live",
+            value: { rev: "1" },
+            doc: { _id: "live", start_time: 100 },
+          },
+        ],
+      });
+      await vi.advanceTimersByTimeAsync(500);
+    });
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/api/storage_type",
+      "/api/json_data?scope=all",
+      "/api/json_data?scope=live",
+      "/api/json_data?scope=live",
+      "/api/json_data?scope=live",
+      "/api/json_data?scope=all",
+      "/api/json_data?scope=live",
+    ]);
+  });
+
   it("keeps the live run on screen when a later poll of the finished runs fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const historyAnswers = [{ rows: [] }];
