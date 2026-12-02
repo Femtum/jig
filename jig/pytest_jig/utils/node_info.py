@@ -308,7 +308,8 @@ class NodeInfo:
             list[str]: ordered section names
 
         Raises:
-            ValueError: if the marker arguments are empty or not strings
+            ValueError: if the marker arguments are empty
+            TypeError: if a marker argument is not a string
         """
         parent_markers = item.parent.own_markers if item.parent is not None else []
         for marker in parent_markers:
@@ -334,7 +335,8 @@ class NodeInfo:
             list[str]: ordered section names
 
         Raises:
-            ValueError: if args are empty or contain a non-string / empty part
+            ValueError: if args are empty or contain an empty part
+            TypeError: if a part is not a string
         """
         if not args:
             msg = "module_section marker requires at least one argument"
@@ -355,7 +357,7 @@ class NodeInfo:
                     "module_section marker arguments must be strings, "
                     f"got {type(part)}"
                 )
-                raise ValueError(msg)
+                raise TypeError(msg)
             if not part:
                 msg = "module_section marker arguments must not be empty"
                 raise ValueError(msg)
