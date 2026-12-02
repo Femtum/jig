@@ -182,16 +182,7 @@ class JigPlugin:
         """Configure pytest."""
         log_config.configure(log_config.resolve_level())
 
-        config_manager = ConfigManager()
-
-        jig_config_path = config.getoption("--jig-config-file")
-        if jig_config_path:
-            jig_config = config_manager.read_config(Path(jig_config_path))
-        else:
-            jig_config = config_manager.read_config(Path(config.rootpath))
-
-        if not jig_config:
-            jig_config = JigConfig()
+        jig_config = self._read_jig_config(config)
 
         database_url = config.getoption("--jig-db-url")
         if database_url:
@@ -296,7 +287,7 @@ class JigPlugin:
                 continue
             try:
                 node_info = NodeInfo(item)
-            except ValueError as exc:
+            except (TypeError, ValueError) as exc:
                 error_msg = f"Error creating NodeInfo for item: {item}. {exc}"
                 exit(error_msg, ExitCode.NO_TESTS_COLLECTED)
 
@@ -502,6 +493,11 @@ class JigPlugin:
 
     def _stop_handler(self, signum: int, frame: Any) -> None:  # noqa: ANN401, ARG002
         exit("Tests stopped by user", ExitCode.INTERRUPTED)
+
+    def _read_jig_config(self, config: Config) -> JigConfig:
+        jig_config_path = config.getoption("--jig-config-file")
+        config_dir = Path(jig_config_path) if jig_config_path else config.rootpath
+        return ConfigManager().read_config(config_dir) or JigConfig()
 
     def _init_case_result(self, module_id: str, case_id: str) -> None:
         if self._results.get(module_id) is None:

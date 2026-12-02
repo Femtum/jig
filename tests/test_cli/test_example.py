@@ -2,7 +2,13 @@ from pathlib import Path
 
 import pytest
 
+import jig
 from jig.cli.example import EXAMPLES_DIR, ExampleCatalog, ExampleNotFoundError
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+IS_JIG_IMPORTED_FROM_THE_CHECKOUT = (
+    Path(jig.__file__).resolve().parents[1] == REPOSITORY_ROOT
+)
 
 
 def create_example(examples_dir: Path, name: str) -> Path:
@@ -46,5 +52,9 @@ def test_catalog_rejects_a_directory_without_a_config(tmp_path: Path):
         ExampleCatalog(tmp_path).path("without_config")
 
 
+@pytest.mark.skipif(
+    not IS_JIG_IMPORTED_FROM_THE_CHECKOUT,
+    reason="the wheel does not ship the examples, only a checkout has them",
+)
 def test_repository_examples_are_found():
     assert "full_capabilities" in ExampleCatalog(EXAMPLES_DIR).names()
