@@ -143,6 +143,25 @@ def test_invalid_module_section_marker(pytester: Pytester, jig_opts: list[str]):
     assert result.ret != 0
 
 
+def test_non_string_module_section_marker(pytester: Pytester, jig_opts: list[str]):
+    pytester.makepyfile(
+        """
+        import pytest
+
+        pytestmark = pytest.mark.module_section(1)
+
+        def test_case():
+            pass
+        """,
+    )
+
+    result = pytester.runpytest(*jig_opts)
+
+    output = result.stdout.str()
+    assert "module_section marker arguments must be strings" in output
+    assert result.ret == 5
+
+
 def test_same_basename_modules_do_not_collide(
     pytester: Pytester,
     jig_opts: list[str],
