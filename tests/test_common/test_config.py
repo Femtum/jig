@@ -202,7 +202,7 @@ def test_config_manager_create_config(tmp_path: Path):
     assert config_data == expected_data
 
 
-def test_read_config_success(tmp_path: Path):
+def test_read_config_success(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     test_config_data = {
         "title": "Test Jig Config",
         "tests_name": "My tests",
@@ -238,6 +238,7 @@ def test_read_config_success(tmp_path: Path):
     Path.mkdir(tests_dir, exist_ok=True, parents=True)
     with Path.open(tests_dir / "jig.toml", "w") as file:
         file.write(tomli_w.dumps(test_config_data))
+    monkeypatch.delenv("JIG_FRONTEND_HOST", raising=False)
 
     config_manager = ConfigManager()
     config = config_manager.read_config(tests_dir)
