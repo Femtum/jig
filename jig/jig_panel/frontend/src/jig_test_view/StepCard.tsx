@@ -273,6 +273,7 @@ export function StepCard(props: Readonly<StepCardProps>): JSX.Element {
           )}
           {pages[page].info.html?.code_or_url && (
             <HtmlFrame
+              key={page}
               html={pages[page].info.html}
               title={pages[page].info.title}
             />

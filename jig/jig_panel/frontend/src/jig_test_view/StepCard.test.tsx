@@ -16,6 +16,7 @@ beforeAll(async () => {
   }
   i18n.addResourceBundle("en", "translation", {
     button: { confirm: "Confirm", pass: "Pass", fail: "Fail" },
+    stepPanel: { previous: "Previous", next: "Next" },
     operatorDialog: { fieldNotEmpty: "The field must not be empty", enterAnswer: "Answer" },
   });
 });
@@ -193,5 +194,49 @@ describe("StepCard", () => {
       { tag: "P", text: "Plug J3." },
       { tag: "P", text: "Tighten both screws." },
     ]);
+  });
+
+  it("opens the HTML of the next multistep page in a frame of its own", async () => {
+    const dialogBox: DialogBoxProps = {
+      dialog_text: "Wire the bench.",
+      visible: true,
+      id: "dialog-1",
+      pass_fail: false,
+      widget: {
+        type: WidgetType.Multistep,
+        info: {
+          steps: [
+            {
+              info: {
+                title: "Connector J3",
+                html: { code_or_url: "<p>Plug J3</p>", is_raw_html: true },
+              },
+            },
+            {
+              info: {
+                title: "Connector J4",
+                html: {
+                  code_or_url: "http://bench.local/j4.html",
+                  is_raw_html: false,
+                },
+              },
+            },
+          ],
+        },
+      },
+    };
+    render(
+      <I18nextProvider i18n={i18n}>
+        <StepCard dialogBox={dialogBox} caseName="2. Wiring" />
+      </I18nextProvider>,
+    );
+    const firstFrame = screen.getByTitle("Connector J3");
+
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    const nextFrame = screen.getByTitle("Connector J4");
+    expect(nextFrame).not.toBe(firstFrame);
+    expect(nextFrame).toHaveAttribute("src", "http://bench.local/j4.html");
+    expect(nextFrame).not.toHaveAttribute("srcdoc");
   });
 });
