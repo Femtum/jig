@@ -48,15 +48,49 @@ export const mergeRows = (
   return [...historyRows.filter((row) => !liveIds.has(row.id)), ...liveRows];
 };
 
+export type PollScope = "live" | "all";
+
+export type PollOutcome =
+  | { scope: PollScope; rows: StorageRow[] }
+  | { scope: PollScope; error: Error };
+
+export interface JsonPollState {
+  historyRows: StorageRow[];
+  liveRows: StorageRow[];
+  liveError: Error | null;
+  hasAnswered: boolean;
+}
+
+export const INITIAL_JSON_POLL_STATE: JsonPollState = {
+  historyRows: [],
+  liveRows: [],
+  liveError: null,
+  hasAnswered: false,
+};
+
+// Only a failed live poll fails the storage. The panel works from the live
+// document, and the error view would close the dialog a test is waiting on.
+export const applyPollOutcome = (
+  state: JsonPollState,
+  outcome: PollOutcome,
+): JsonPollState => {
+  if ("error" in outcome) {
+    return outcome.scope === "live"
+      ? { ...state, liveError: outcome.error, hasAnswered: true }
+      : state;
+  }
+  return outcome.scope === "live"
+    ? { ...state, liveRows: outcome.rows, liveError: null, hasAnswered: true }
+    : { ...state, historyRows: outcome.rows, hasAnswered: true };
+};
+
 /**
  * Custom hook to fetch data from either JSON storage or CouchDB
  * Automatically detects storage type and uses appropriate method
  */
 export const useStorageData = (): StorageData => {
   const [storageType, setStorageType] = React.useState<string | null>(null);
-  const [jsonData, setJsonData] = React.useState<StorageRow[]>([]);
-  const [jsonLoading, setJsonLoading] = React.useState(true);
-  const [jsonError, setJsonError] = React.useState<Error | null>(null);
+  const [jsonPoll, setJsonPoll] = React.useState(INITIAL_JSON_POLL_STATE);
 
   // Fetch storage type on mount
   React.useEffect(() => {
@@ -77,32 +111,24 @@ export const useStorageData = (): StorageData => {
   React.useEffect(() => {
     if (storageType !== "json") return;
 
-    let historyRows: StorageRow[] = [];
-    let liveRows: StorageRow[] = [];
-    const publish = () => setJsonData(mergeRows(historyRows, liveRows));
+    const settle = (outcome: PollOutcome) => {
+      if ("error" in outcome && outcome.scope === "all") {
+        console.error("Failed to fetch the finished runs:", outcome.error);
+      }
+      setJsonPoll((state) => applyPollOutcome(state, outcome));
+    };
 
-    const fetchRows = (scope: "live" | "all") => {
+    const fetchRows = (scope: PollScope) => {
       fetch(`/api/json_data?scope=${scope}`)
         .then((res) => res.json())
-        .then((data: JsonDataResponse) => {
-          if (data.error) {
-            setJsonError(new Error(data.error));
-            setJsonLoading(false);
-            return;
-          }
-          if (scope === "all") {
-            historyRows = data.rows;
-          } else {
-            liveRows = data.rows;
-          }
-          publish();
-          setJsonLoading(false);
-          setJsonError(null);
-        })
-        .catch((err) => {
-          setJsonError(err);
-          setJsonLoading(false);
-        });
+        .then((data: JsonDataResponse) =>
+          settle(
+            data.error
+              ? { scope, error: new Error(data.error) }
+              : { scope, rows: data.rows },
+          ),
+        )
+        .catch((error) => settle({ scope, error }));
     };
 
     fetchRows("all");
@@ -121,6 +147,11 @@ export const useStorageData = (): StorageData => {
     };
   }, [storageType]);
 
+  const jsonRows = React.useMemo(
+    () => mergeRows(jsonPoll.historyRows, jsonPoll.liveRows),
+    [jsonPoll.historyRows, jsonPoll.liveRows],
+  );
+
   // For CouchDB, use the existing PouchDB hook
   const pouchDbData = useAllDocs({
     include_docs: true,
@@ -138,11 +169,12 @@ export const useStorageData = (): StorageData => {
   }
 
   if (storageType === "json") {
+    const jsonLoading = !jsonPoll.hasAnswered;
     return {
-      rows: jsonData,
-      state: jsonError ? "error" : jsonLoading ? "loading" : "done",
+      rows: jsonRows,
+      state: jsonPoll.liveError ? "error" : jsonLoading ? "loading" : "done",
       loading: jsonLoading,
-      error: jsonError,
+      error: jsonPoll.liveError,
     };
   }
 
