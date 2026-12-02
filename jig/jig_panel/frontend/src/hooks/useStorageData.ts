@@ -62,15 +62,17 @@ export const isRunBoundary = (
 
 export type PollScope = "live" | "all";
 
-export type PollOutcome =
-  | { scope: PollScope; rows: StorageRow[] }
-  | { scope: PollScope; error: Error };
+export type PollOutcome = { scope: PollScope; sentOrder: number } & (
+  | { rows: StorageRow[] }
+  | { error: Error }
+);
 
 export interface JsonPollState {
   historyRows: StorageRow[];
   liveRows: StorageRow[];
   liveError: Error | null;
   hasAnswered: boolean;
+  lastSentOrder: Record<PollScope, number>;
 }
 
 export const INITIAL_JSON_POLL_STATE: JsonPollState = {
@@ -78,22 +80,34 @@ export const INITIAL_JSON_POLL_STATE: JsonPollState = {
   liveRows: [],
   liveError: null,
   hasAnswered: false,
+  lastSentOrder: { live: 0, all: 0 },
 };
 
-// Only a failed live poll fails the storage. The panel works from the live
-// document, and the error view would close the dialog a test is waiting on.
 export const applyPollOutcome = (
   state: JsonPollState,
   outcome: PollOutcome,
 ): JsonPollState => {
+  // Polls overlap on a slow link, and an older one can answer last: its rows
+  // must not replace those of a poll sent after it.
+  if (outcome.sentOrder < state.lastSentOrder[outcome.scope]) {
+    return state;
+  }
+  // Only a failed live poll fails the storage. The panel works from the live
+  // document, and the error view would close the dialog a test is waiting on.
+  if ("error" in outcome && outcome.scope === "all") {
+    return state;
+  }
+  const answered = {
+    ...state,
+    hasAnswered: true,
+    lastSentOrder: { ...state.lastSentOrder, [outcome.scope]: outcome.sentOrder },
+  };
   if ("error" in outcome) {
-    return outcome.scope === "live"
-      ? { ...state, liveError: outcome.error, hasAnswered: true }
-      : state;
+    return { ...answered, liveError: outcome.error };
   }
   return outcome.scope === "live"
-    ? { ...state, liveRows: outcome.rows, liveError: null, hasAnswered: true }
-    : { ...state, historyRows: outcome.rows, hasAnswered: true };
+    ? { ...answered, liveRows: outcome.rows, liveError: null }
+    : { ...answered, historyRows: outcome.rows };
 };
 
 /**
@@ -125,6 +139,7 @@ export const useStorageData = (): StorageData => {
     if (storageType !== "json") return;
 
     let lastLiveRows: StorageRow[] | null = null;
+    let sentCount = 0;
 
     const settle = (outcome: PollOutcome) => {
       if ("error" in outcome && outcome.scope === "all") {
@@ -146,16 +161,18 @@ export const useStorageData = (): StorageData => {
     };
 
     const fetchRows = (scope: PollScope) => {
+      sentCount += 1;
+      const sentOrder = sentCount;
       fetch(`/api/json_data?scope=${scope}`)
         .then((res) => res.json())
         .then((data: JsonDataResponse) =>
           settle(
             data.error
-              ? { scope, error: new Error(data.error) }
-              : { scope, rows: data.rows },
+              ? { scope, sentOrder, error: new Error(data.error) }
+              : { scope, sentOrder, rows: data.rows },
           ),
         )
-        .catch((error) => settle({ scope, error }));
+        .catch((error) => settle({ scope, sentOrder, error }));
     };
 
     fetchRows("all");

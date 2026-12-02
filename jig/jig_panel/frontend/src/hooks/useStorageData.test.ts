@@ -39,8 +39,13 @@ describe("applyPollOutcome", () => {
       ],
       liveError: null,
       hasAnswered: true,
+      lastSentOrder: { live: 2, all: 1 },
     };
-    const outcome: PollOutcome = { scope: "all", error: new Error("timeout") };
+    const outcome: PollOutcome = {
+      scope: "all",
+      sentOrder: 3,
+      error: new Error("timeout"),
+    };
 
     const next = applyPollOutcome(state, outcome);
 
@@ -53,6 +58,7 @@ describe("applyPollOutcome", () => {
       ],
       liveError: null,
       hasAnswered: true,
+      lastSentOrder: { live: 2, all: 1 },
     });
   });
 
@@ -66,8 +72,13 @@ describe("applyPollOutcome", () => {
       ],
       liveError: null,
       hasAnswered: true,
+      lastSentOrder: { live: 2, all: 1 },
     };
-    const outcome: PollOutcome = { scope: "live", error: new Error("timeout") };
+    const outcome: PollOutcome = {
+      scope: "live",
+      sentOrder: 3,
+      error: new Error("timeout"),
+    };
 
     const next = applyPollOutcome(state, outcome);
 
@@ -80,6 +91,7 @@ describe("applyPollOutcome", () => {
       ],
       liveError: new Error("timeout"),
       hasAnswered: true,
+      lastSentOrder: { live: 3, all: 1 },
     });
   });
 
@@ -89,8 +101,13 @@ describe("applyPollOutcome", () => {
       liveRows: [],
       liveError: null,
       hasAnswered: false,
+      lastSentOrder: { live: 0, all: 0 },
     };
-    const outcome: PollOutcome = { scope: "live", error: new Error("timeout") };
+    const outcome: PollOutcome = {
+      scope: "live",
+      sentOrder: 2,
+      error: new Error("timeout"),
+    };
 
     const next = applyPollOutcome(state, outcome);
 
@@ -99,6 +116,7 @@ describe("applyPollOutcome", () => {
       liveRows: [],
       liveError: new Error("timeout"),
       hasAnswered: true,
+      lastSentOrder: { live: 2, all: 0 },
     });
   });
 
@@ -108,8 +126,13 @@ describe("applyPollOutcome", () => {
       liveRows: [],
       liveError: null,
       hasAnswered: false,
+      lastSentOrder: { live: 0, all: 0 },
     };
-    const outcome: PollOutcome = { scope: "all", error: new Error("timeout") };
+    const outcome: PollOutcome = {
+      scope: "all",
+      sentOrder: 1,
+      error: new Error("timeout"),
+    };
 
     const next = applyPollOutcome(state, outcome);
 
@@ -118,6 +141,7 @@ describe("applyPollOutcome", () => {
       liveRows: [],
       liveError: null,
       hasAnswered: false,
+      lastSentOrder: { live: 0, all: 0 },
     });
   });
 
@@ -129,9 +153,11 @@ describe("applyPollOutcome", () => {
       ],
       liveError: new Error("timeout"),
       hasAnswered: true,
+      lastSentOrder: { live: 3, all: 1 },
     };
     const outcome: PollOutcome = {
       scope: "live",
+      sentOrder: 4,
       rows: [
         { id: "live", key: "live", value: { rev: "3" }, doc: { _id: "live" } },
       ],
@@ -146,6 +172,7 @@ describe("applyPollOutcome", () => {
       ],
       liveError: null,
       hasAnswered: true,
+      lastSentOrder: { live: 4, all: 1 },
     });
   });
 
@@ -155,9 +182,11 @@ describe("applyPollOutcome", () => {
       liveRows: [],
       liveError: new Error("timeout"),
       hasAnswered: true,
+      lastSentOrder: { live: 3, all: 1 },
     };
     const outcome: PollOutcome = {
       scope: "all",
+      sentOrder: 4,
       rows: [
         { id: "old", key: "old", value: { rev: "1" }, doc: { _id: "old" } },
       ],
@@ -172,6 +201,71 @@ describe("applyPollOutcome", () => {
       liveRows: [],
       liveError: new Error("timeout"),
       hasAnswered: true,
+      lastSentOrder: { live: 3, all: 4 },
+    });
+  });
+
+  it("ignores the finished runs of an older poll that answers after a newer one", () => {
+    const state: JsonPollState = {
+      historyRows: [
+        { id: "old", key: "old", value: { rev: "1" }, doc: { _id: "old" } },
+      ],
+      liveRows: [
+        { id: "live", key: "live", value: { rev: "2" }, doc: { _id: "live" } },
+      ],
+      liveError: null,
+      hasAnswered: true,
+      lastSentOrder: { live: 2, all: 5 },
+    };
+    const outcome: PollOutcome = {
+      scope: "all",
+      sentOrder: 3,
+      rows: [],
+    };
+
+    const next = applyPollOutcome(state, outcome);
+
+    expect(next).toEqual({
+      historyRows: [
+        { id: "old", key: "old", value: { rev: "1" }, doc: { _id: "old" } },
+      ],
+      liveRows: [
+        { id: "live", key: "live", value: { rev: "2" }, doc: { _id: "live" } },
+      ],
+      liveError: null,
+      hasAnswered: true,
+      lastSentOrder: { live: 2, all: 5 },
+    });
+  });
+
+  it("ignores the live run of an older poll that answers after a newer one", () => {
+    const state: JsonPollState = {
+      historyRows: [],
+      liveRows: [
+        { id: "live", key: "live", value: { rev: "3" }, doc: { _id: "live" } },
+      ],
+      liveError: null,
+      hasAnswered: true,
+      lastSentOrder: { live: 6, all: 1 },
+    };
+    const outcome: PollOutcome = {
+      scope: "live",
+      sentOrder: 4,
+      rows: [
+        { id: "live", key: "live", value: { rev: "2" }, doc: { _id: "live" } },
+      ],
+    };
+
+    const next = applyPollOutcome(state, outcome);
+
+    expect(next).toEqual({
+      historyRows: [],
+      liveRows: [
+        { id: "live", key: "live", value: { rev: "3" }, doc: { _id: "live" } },
+      ],
+      liveError: null,
+      hasAnswered: true,
+      lastSentOrder: { live: 6, all: 1 },
     });
   });
 });

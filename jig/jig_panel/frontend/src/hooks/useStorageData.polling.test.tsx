@@ -81,6 +81,65 @@ describe("useStorageData with JSON storage", () => {
     ]);
   });
 
+  it("keeps the run just stored when an older poll of the finished runs answers last", async () => {
+    let answerFirstHistoryPoll: (answer: object) => void = () => undefined;
+    const historyAnswers = [
+      new Promise<object>((resolve) => {
+        answerFirstHistoryPoll = resolve;
+      }),
+      Promise.resolve({
+        rows: [
+          {
+            id: "1700",
+            key: "1700",
+            value: { rev: "1" },
+            doc: { _id: "1700", start_time: 100, stop_time: 160 },
+          },
+        ],
+      }),
+    ];
+    const liveAnswers = [
+      { _id: "live", start_time: 100 },
+      { _id: "live", start_time: 100, stop_time: 160 },
+    ];
+    const fetchMock = vi.fn(async (url: string) => ({
+      json: async () => {
+        if (url === "/api/storage_type") return { storage_type: "json" };
+        if (url === "/api/json_data?scope=all") return historyAnswers.shift();
+        const doc = liveAnswers.shift();
+        return { rows: [{ id: "live", key: "live", value: { rev: "1" }, doc }] };
+      },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { result } = renderHook(() => useStorageData());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1100);
+    });
+
+    await act(async () => {
+      answerFirstHistoryPoll({ rows: [] });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    expect(result.current.rows).toEqual([
+      {
+        id: "1700",
+        key: "1700",
+        value: { rev: "1" },
+        doc: { _id: "1700", start_time: 100, stop_time: 160 },
+      },
+      {
+        id: "live",
+        key: "live",
+        value: { rev: "1" },
+        doc: { _id: "live", start_time: 100, stop_time: 160 },
+      },
+    ]);
+  });
+
   it("keeps the live run on screen when a later poll of the finished runs fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const historyAnswers = [{ rows: [] }];
