@@ -37,6 +37,10 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
   height of its data, the legend sits under the axes in room of its own, and
   a long title wraps to the width. The fullscreen view is framed the same way
   at the size of the dialog.
+* A `module_section` marker argument that is not a string raises `TypeError`
+  from `NodeInfo` instead of `ValueError`. The run stops at collection with
+  the same message and exit code as before; only code that built a `NodeInfo`
+  itself and caught `ValueError` for that case sees a difference.
 
 ## 1.0.2
 
