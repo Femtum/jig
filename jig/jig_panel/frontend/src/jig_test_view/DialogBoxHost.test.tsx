@@ -88,8 +88,9 @@ describe("DialogBoxHost", () => {
  then the dialog is shown without unfolding anything`, () => {
     renderHost(caseStub());
 
-    expect(screen.getByTestId("confirmation-dialog")).toBeTruthy();
-    expect(screen.getByText("Insert the DUT and confirm.")).toBeTruthy();
+    expect(screen.getByRole("complementary")).toHaveTextContent(
+      "Insert the DUT and confirm.",
+    );
   });
 
   test(`given a dialog without its own title,
@@ -105,6 +106,6 @@ describe("DialogBoxHost", () => {
  then no dialog is shown`, () => {
     renderHost(caseStub({ status: "passed" }));
 
-    expect(screen.queryByTestId("confirmation-dialog")).toBeNull();
+    expect(screen.queryByRole("complementary")).toBeNull();
   });
 });

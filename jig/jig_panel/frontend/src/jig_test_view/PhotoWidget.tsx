@@ -2,10 +2,12 @@
 // GNU General Public License v3.0 (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
 
 import React, { useEffect, useRef, useState } from "react";
-import { Button, Intent, Tag } from "@blueprintjs/core";
+import { Camera, FolderOpen, RefreshCw, Smartphone, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@/components/ui/button";
 import { photoUrl } from "@/lib/casePhotos";
+import { cn } from "@/lib/utils";
 import {
   newCapturedPhotos,
   uploadPhoto,
@@ -173,24 +175,28 @@ export function PhotoWidgetComponent(
     }
   };
 
+  const uploaded = photos.filter((photo) => photo.state === "uploaded").length;
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+    <div className="flex flex-col gap-3">
+      <div className="grid gap-2 sm:grid-cols-2">
         <Button
-          large
-          icon="camera"
-          intent={Intent.PRIMARY}
+          size="lg"
+          className="h-12 text-base"
           disabled={remaining <= 0}
           onClick={() => cameraInput.current?.click()}
         >
+          <Camera aria-hidden="true" />
           {t("operatorDialog.photo.takePhoto")}
         </Button>
         <Button
-          large
-          icon="folder-open"
+          size="lg"
+          variant="outline"
+          className="h-12 text-base"
           disabled={remaining <= 0}
           onClick={() => fileInput.current?.click()}
         >
+          <FolderOpen aria-hidden="true" />
           {t("operatorDialog.photo.chooseFile")}
         </Button>
         <input
@@ -211,78 +217,76 @@ export function PhotoWidgetComponent(
         />
       </div>
       {captureUrl && captureToken && (
-        <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+        <div className="flex items-center gap-4 rounded-lg border bg-muted/40 p-3">
           <img
             src={`/api/capture/${encodeURIComponent(captureToken)}/qr.svg`}
             alt={captureUrl}
             width={QR_SIZE}
             height={QR_SIZE}
-            style={{ background: "#fff", padding: 6, borderRadius: 4 }}
+            className="shrink-0 rounded-md bg-white p-1.5"
           />
-          <div style={{ fontSize: "0.9em" }}>
-            <div>{t("operatorDialog.photo.scanHint")}</div>
-            <div style={{ opacity: 0.7, wordBreak: "break-all" }}>{captureUrl}</div>
+          <div className="min-w-0 space-y-1 text-sm">
+            <p className="font-medium">
+              <Smartphone aria-hidden="true" className="mr-1.5 inline size-4" />
+              {t("operatorDialog.photo.scanHint")}
+            </p>
+            <p className="break-all text-xs text-muted-foreground">{captureUrl}</p>
           </div>
         </div>
       )}
-      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-        {photos.map((photo) => (
-          <div
-            key={photo.key}
-            style={{
-              position: "relative",
-              width: THUMBNAIL_SIZE,
-              height: THUMBNAIL_SIZE,
-            }}
-          >
-            <img
-              src={photo.previewUrl}
-              alt=""
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                borderRadius: 4,
-                opacity: photo.state === "uploaded" ? 1 : 0.5,
-                outline:
-                  photo.state === "failed" ? "2px solid #cd4246" : "none",
-              }}
-            />
-            <Button
-              small
-              icon="cross"
-              aria-label={t("operatorDialog.photo.remove")}
-              onClick={() => removePhoto(photo.key)}
-              style={{ position: "absolute", top: 2, right: 2 }}
-            />
-            {photo.state === "uploading" && (
-              <Tag minimal style={{ position: "absolute", bottom: 2, left: 2 }}>
-                {t("operatorDialog.photo.uploading")}
-              </Tag>
-            )}
-            {photo.state === "failed" && (
-              <Button
-                small
-                icon="refresh"
-                intent={Intent.DANGER}
-                title={t("operatorDialog.photo.uploadFailed")}
-                onClick={() => retryPhoto(photo.key)}
-                style={{ position: "absolute", bottom: 2, left: 2 }}
+      {photos.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {photos.map((photo) => (
+            <div
+              key={photo.key}
+              className="relative overflow-hidden rounded-md border"
+              style={{ width: THUMBNAIL_SIZE, height: THUMBNAIL_SIZE }}
+            >
+              <img
+                src={photo.previewUrl}
+                alt=""
+                className={cn(
+                  "size-full object-cover",
+                  photo.state !== "uploaded" && "opacity-50",
+                )}
               />
-            )}
-          </div>
-        ))}
-      </div>
-      <div style={{ fontSize: "0.9em", opacity: 0.8 }}>
-        {t("operatorDialog.photo.count", {
-          count: photos.filter((photo) => photo.state === "uploaded").length,
-          max: bounds.max,
-        })}
-      </div>
-      {props.problem && (
-        <div style={{ color: "#cd4246" }}>
-          {t(`operatorDialog.photo.${props.problem}`, { min: bounds.min })}
+              <Button
+                variant="secondary"
+                size="icon-xs"
+                className="absolute top-1 right-1"
+                aria-label={t("operatorDialog.photo.remove")}
+                onClick={() => removePhoto(photo.key)}
+              >
+                <X aria-hidden="true" />
+              </Button>
+              {photo.state === "uploading" && (
+                <span className="absolute inset-x-1 bottom-1 rounded bg-background/80 px-1 text-center text-[11px]">
+                  {t("operatorDialog.photo.uploading")}
+                </span>
+              )}
+              {photo.state === "failed" && (
+                <Button
+                  variant="destructive"
+                  size="icon-xs"
+                  className="absolute bottom-1 left-1"
+                  title={t("operatorDialog.photo.uploadFailed")}
+                  aria-label={t("operatorDialog.photo.uploadFailed")}
+                  onClick={() => retryPhoto(photo.key)}
+                >
+                  <RefreshCw aria-hidden="true" />
+                </Button>
+              )}
+            </div>
+          ))}
         </div>
+      )}
+      <p className="text-sm text-muted-foreground">
+        {t("operatorDialog.photo.count", { count: uploaded, max: bounds.max })}
+      </p>
+      {props.problem && (
+        <p role="alert" className="text-sm text-destructive">
+          {t(`operatorDialog.photo.${props.problem}`, { min: bounds.min })}
+        </p>
       )}
     </div>
   );

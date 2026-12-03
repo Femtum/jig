@@ -194,5 +194,17 @@
     "takenAt": "Pořízeno",
     "sha256": "SHA-256",
     "openOriginal": "Otevřít originál"
+  },
+  "stepPanel": {
+    "label": "Aktuální krok",
+    "progress": "Hotovo {{done}} z {{total}} kroků",
+    "stop": "Zastavit běh",
+    "previous": "Zpět",
+    "next": "Další",
+    "waiting": "Čekající krok",
+    "resize": "Změnit velikost panelu",
+    "hide": "Skrýt panel",
+    "showSteps": "Zobrazit {{count}} kroků",
+    "hideSteps": "Skrýt kroky"
   }
 }

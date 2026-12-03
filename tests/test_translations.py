@@ -65,6 +65,21 @@ class OperatorDialogForm(BaseModel):
     noChoice: str
 
 
+class StepPanel(BaseModel):
+    """Translations of the panel docking the step a test waits on."""
+
+    label: str
+    progress: str
+    stop: str
+    previous: str
+    next: str
+    waiting: str
+    resize: str
+    hide: str
+    showSteps: str
+    hideSteps: str
+
+
 class CasePhotos(BaseModel):
     """Translations of the photos shown under a case."""
 
@@ -249,6 +264,7 @@ class TranslationModel(BaseModel):
     chart: Chart
     operatorDialog: OperatorDialog
     casePhotos: CasePhotos
+    stepPanel: StepPanel
     suiteList: SuiteList
     testSuite: _TestSuite
 

@@ -194,5 +194,17 @@
     "takenAt": "Taken",
     "sha256": "SHA-256",
     "openOriginal": "Open the original"
+  },
+  "stepPanel": {
+    "label": "Current step",
+    "progress": "{{done}} of {{total}} steps done",
+    "stop": "Stop the run",
+    "previous": "Previous",
+    "next": "Next",
+    "waiting": "Step waiting",
+    "resize": "Resize the panel",
+    "hide": "Hide the panel",
+    "showSteps": "Show the {{count}} steps",
+    "hideSteps": "Hide the steps"
   }
 }
