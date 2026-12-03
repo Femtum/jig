@@ -152,7 +152,9 @@
     "viewDetails": "Voir les détails",
     "selected": "Sélectionné",
     "unknownRun": "Exécution sans nom",
-    "showMore": "Afficher plus"
+    "showMore": "Afficher plus",
+    "exportReport": "Rapport PDF",
+    "exportData": "Données (.zip)"
   },
   "testSuite": {
     "nameColumn": "Nom",
