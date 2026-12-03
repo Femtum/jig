@@ -14,11 +14,17 @@ from typing import TYPE_CHECKING, Annotated, Any, Final
 
 from fastapi import FastAPI, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 
 from jig.common.config import ConfigManager, StorageType
 from jig.jig_panel.capture import router as capture_router
 from jig.jig_panel.dialog_answer import decode_dialog_answer
 from jig.jig_panel.json_rows import RowScope, read_rows
+from jig.jig_panel.namespaces.namespace_store import NamespaceFileError
+from jig.jig_panel.namespaces.routes import (
+    current_namespace_start_args,
+    router as namespaces_router,
+)
 from jig.jig_panel.photos import router as photos_router
 from jig.jig_panel.run_export.routes import router as run_export_router
 from jig.jig_panel.static_files import SpaStaticFiles
@@ -60,6 +66,15 @@ app = FastAPI(lifespan=lifespan_sync_scheduler)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.include_router(photos_router)
 app.include_router(run_export_router)
+app.include_router(namespaces_router)
+
+
+@app.exception_handler(NamespaceFileError)
+def namespace_file_unusable(_request: Request, exc: NamespaceFileError) -> JSONResponse:
+    """Say why the namespaces cannot be read, rather than a bare server error."""
+    return JSONResponse(status_code=500, content={"detail": str(exc)})
+
+
 app.include_router(capture_router)
 app.state.pytest_wrp = PyTestWrapper()
 app.state.sc_synchronizer = StandCloudSynchronizer()
@@ -166,10 +181,12 @@ def start_pytest(
     if app.state.manual_collect_mode:
         return {"status": Status.BUSY, "message": "Manual collect mode is active"}
 
-    if args is None:
-        args_dict = []
-    else:
-        args_dict = dict(arg.split("=", 1) for arg in args if "=" in arg)
+    # The current namespace comes first, so an argument given at the start
+    # of this run wins over the namespace's value of the same name.
+    args_dict = {
+        **current_namespace_start_args(),
+        **dict(arg.split("=", 1) for arg in args or [] if "=" in arg),
+    }
 
     selected_tests = tests if tests is not None else app.state.selected_tests
 
@@ -429,6 +446,7 @@ def get_json_data(scope: RowScope = RowScope.ALL) -> dict:
     except Exception as exc:
         logger.exception("Error reading JSON storage")
         return {"error": str(exc), "rows": [], "total_rows": 0}
+
 
 if "DEBUG_FRONTEND" not in os.environ:
     app.mount(
