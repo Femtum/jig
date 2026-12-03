@@ -7,6 +7,7 @@ import { withTranslation, WithTranslation } from "react-i18next";
 
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { runTitle } from "@/lib/runTitle";
 import { buildSectionTree } from "@/lib/testSections";
 import { SectionContents } from "./SectionContents";
 import { TestItem } from "./TestSuite";
@@ -93,6 +94,10 @@ interface Props extends WithTranslation {
   measurementDisplay?: boolean;
   manualCollectMode?: boolean;
   currentTestConfig?: string;
+  /** The project's `tests_name`, set apart from the rest of the run's name. */
+  projectName?: string;
+  /** The project's test configurations, one of which may follow its name. */
+  configurationNames?: readonly string[];
   autoScroll?: boolean;
   onRunSection?: (moduleIds: string[], runName: string) => void;
 }
@@ -156,6 +161,12 @@ export class SuiteList extends React.Component<
     const start_tz = db_state.timezone ?? "";
     const alert = db_state.alert;
 
+    const { title, project } = runTitle(
+      db_state.name ?? "",
+      this.props.projectName,
+      this.props.configurationNames,
+    );
+
     const modules: Modules = db_state.modules ?? {};
     this.elements_count = Object.keys(modules).length;
     const tree = buildSectionTree(modules);
@@ -164,9 +175,16 @@ export class SuiteList extends React.Component<
       <>
         <div className="space-y-3">
           <div className="space-y-2">
-            <h1 className={pageTitleClassName}>{db_state.name}</h1>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {db_state.test_stand && (
+            <div>
+              {project && (
+                <p className="text-xs font-medium text-muted-foreground">
+                  {project}
+                </p>
+              )}
+              <h1 className={pageTitleClassName}>{title}</h1>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
+              {db_state.test_stand?.name && (
                 <Badge variant="secondary">
                   {t("suiteList.standName")}: {db_state.test_stand?.name}
                 </Badge>

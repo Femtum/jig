@@ -7,6 +7,8 @@ import type { StorageRow } from "@/hooks/useStorageData";
 import type { TestRunI } from "@/jig_test_view/SuiteList";
 
 export interface AppConfig {
+  /** The name of the test project, which every run's name starts with. */
+  tests_name?: string;
   database?: {
     host?: string;
     port?: number;
