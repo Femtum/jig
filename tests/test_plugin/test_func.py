@@ -1317,3 +1317,32 @@ def test_get_jig_config(pytester: Pytester, jig_opts: list):
     )
     result = pytester.runpytest(*jig_opts)
     result.assert_outcomes(passed=1)
+
+
+def test_case_photos(pytester: Pytester, jig_opts: list[str]):
+    pytester.makepyfile(
+        f"""
+        {func_test_header}
+        from jig.pytest_jig.utils.photo_store import save_photo
+
+        def test_case_photos(request, tmp_path):
+            node = NodeInfo(request.node)
+            module_id = node.module_id
+            case_id = node.case_id
+
+            report = jig.get_current_report()
+            assert report.modules[module_id].cases[case_id].photos == []
+
+            first = save_photo(b"first", "image/jpeg", directory=tmp_path)
+            second = save_photo(b"second", "image/png", directory=tmp_path)
+            jig.set_case_photos([first])
+            jig.set_case_photos([second])
+
+            report = jig.get_current_report()
+            photos = report.modules[module_id].cases[case_id].photos
+            assert [photo["id"] for photo in photos] == [first.id, second.id]
+            assert photos[0]["sha256"] == first.sha256
+    """,
+    )
+    result = pytester.runpytest(*jig_opts)
+    result.assert_outcomes(passed=1)

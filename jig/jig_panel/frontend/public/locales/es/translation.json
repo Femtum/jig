@@ -116,6 +116,16 @@
       "aboveMaximum": "Debe ser como máximo {{maximum}}",
       "optional": "(opcional)",
       "noChoice": "— elegir —"
+    },
+    "photo": {
+      "takePhoto": "Tomar foto",
+      "chooseFile": "Elegir archivo",
+      "uploading": "Subiendo…",
+      "uploadFailed": "Error al subir, inténtelo de nuevo",
+      "remove": "Quitar",
+      "count": "{{count}} de {{max}} fotos",
+      "tooFew": "Tome al menos {{min}} foto(s)",
+      "stillUploading": "Espere a que terminen de subirse las fotos"
     }
   },
   "suiteList": {
@@ -176,5 +186,12 @@
   "module": {
     "run": "Ejecutar",
     "runAria": "Ejecutar módulo {{name}}"
+  },
+  "casePhotos": {
+    "title": "Foto",
+    "open": "Abrir la foto {{index}}",
+    "takenAt": "Tomada",
+    "sha256": "SHA-256",
+    "openOriginal": "Abrir el original"
   }
 }

@@ -116,6 +116,16 @@
       "aboveMaximum": "Darf höchstens {{maximum}} sein",
       "optional": "(optional)",
       "noChoice": "— auswählen —"
+    },
+    "photo": {
+      "takePhoto": "Foto aufnehmen",
+      "chooseFile": "Datei wählen",
+      "uploading": "Wird hochgeladen…",
+      "uploadFailed": "Hochladen fehlgeschlagen, erneut versuchen",
+      "remove": "Entfernen",
+      "count": "{{count}} von {{max}} Fotos",
+      "tooFew": "Mindestens {{min}} Foto(s) aufnehmen",
+      "stillUploading": "Warten Sie, bis die Fotos hochgeladen sind"
     }
   },
   "suiteList": {
@@ -176,5 +186,12 @@
   "module": {
     "run": "Starten",
     "runAria": "Modul {{name}} starten"
+  },
+  "casePhotos": {
+    "title": "Foto",
+    "open": "Foto {{index}} öffnen",
+    "takenAt": "Aufgenommen",
+    "sha256": "SHA-256",
+    "openOriginal": "Original öffnen"
   }
 }

@@ -6,6 +6,8 @@ import { Tag } from "@blueprintjs/core";
 import Plot from "react-plotly.js";
 import { Dialog, Classes } from "@blueprintjs/core";
 import ChartComponent from "./ChartComponent";
+import type { CasePhoto } from "@/lib/casePhotos";
+import { CasePhotos } from "./CasePhotos";
 import { withTranslation, WithTranslation } from "react-i18next";
 
 import _ from "lodash";
@@ -97,6 +99,9 @@ interface Props extends WithTranslation {
   dataColumnWidth?: number;
   measurements?: Measurement[];
   measurementDisplay?: boolean;
+  /** Photos taken as the evidence of the case. */
+  photos?: CasePhoto[];
+  caseName?: string;
 }
 
 /**
@@ -496,6 +501,9 @@ export function TestData(props: Readonly<Props>): React.ReactElement {
 
   return (
     <div className="test-data" style={{ width: "100%" }}>
+      {props.photos && props.photos.length > 0 && (
+        <CasePhotos photos={props.photos} caseName={props.caseName} />
+      )}
       {/* Render measurements first */}
       {props.measurementDisplay !== false &&
         props.measurements &&
