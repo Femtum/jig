@@ -61,6 +61,9 @@
         dev = ["wemake-python-styleguide>=0.19.2", "mypy>=1.11.0", "ruff==0.8.0"]
         build = ["build==1.0.3"]
         tests = [
+            # The packaging tests load the build hook, which subclasses hatchling.
+            # The version that builds the package stays pinned in [build-system].
+            "hatchling",
             "psutil~=7.0.0",
             "pytest-timeout==2.4.0",
             # fastapi's TestClient, which the panel route tests use, runs on it.
