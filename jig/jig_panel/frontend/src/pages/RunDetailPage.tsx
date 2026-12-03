@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { RunExportLinks } from "@/jig_test_view/RunExportLinks";
 import SuiteList from "@/jig_test_view/SuiteList";
 import type { TestRunI } from "@/jig_test_view/SuiteList";
 import { usePanel } from "@/panel/PanelContext";
@@ -41,8 +42,9 @@ export function RunDetailPage(): React.ReactElement {
 
   return (
     <Card className="gap-4 py-4">
-      <CardHeader className="px-4">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 px-4">
         <CardTitle className="text-base">{t("history.detailTitle")}</CardTitle>
+        {runId && <RunExportLinks runId={runId} />}
       </CardHeader>
       <CardContent className="px-4">
         <SuiteList

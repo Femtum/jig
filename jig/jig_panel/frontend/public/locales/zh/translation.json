@@ -152,7 +152,9 @@
     "viewDetails": "查看详情",
     "selected": "已选择",
     "unknownRun": "未命名运行",
-    "showMore": "显示更多"
+    "showMore": "显示更多",
+    "exportReport": "PDF 报告",
+    "exportData": "数据 (.zip)"
   },
   "testSuite": {
     "nameColumn": "名称",

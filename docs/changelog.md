@@ -37,6 +37,14 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
   height of its data, the legend sits under the axes in room of its own, and
   a long title wraps to the width. The fullscreen view is framed the same way
   at the size of the dialog.
+* Export a finished run from its page under **Results**: a **PDF report**
+  (identity, summary, then each case with its failure, messages, measurements
+  against limits, chart and photos) and its **data as a zip archive**, one
+  folder per module and per case in run order, with the measurements and the
+  chart of each case as CSV. Until now a run could only be read in the panel
+  that stored it. For JSON storage; the report is built on the server with
+  `fpdf2`, a new dependency, and DejaVu Sans, shipped with Jig. See
+  [Exporting a run](./documentation/jig_panel.md#exporting-a-run).
 * Redraw the test configuration chooser in the look of the rest of the panel:
   a light dialog with one row per configuration, its description under its
   name, and the current one marked. It was a dark dialog of fixed-width blue
