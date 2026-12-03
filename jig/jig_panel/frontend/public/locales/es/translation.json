@@ -208,5 +208,18 @@
     "hide": "Ocultar el panel",
     "showSteps": "Mostrar los {{count}} pasos",
     "hideSteps": "Ocultar los pasos"
+  },
+  "namespace": {
+    "new": "Nuevo espacio de nombres",
+    "edit": "Editar espacio de nombres",
+    "switch": "Cambiar de espacio de nombres",
+    "description": "Un espacio de nombres contiene los ajustes con los que se inician las ejecuciones. Elíjalo por su nombre.",
+    "general": "General",
+    "name": "Nombre",
+    "settings": "Ajustes",
+    "save": "Guardar",
+    "delete": "Eliminar",
+    "deleteQuestion": "¿Eliminar este espacio de nombres?",
+    "cancel": "Cancelar"
   }
 }

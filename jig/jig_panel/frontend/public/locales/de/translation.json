@@ -208,5 +208,18 @@
     "hide": "Bereich ausblenden",
     "showSteps": "Die {{count}} Schritte anzeigen",
     "hideSteps": "Schritte ausblenden"
+  },
+  "namespace": {
+    "new": "Neuer Namensraum",
+    "edit": "Namensraum bearbeiten",
+    "switch": "Namensraum wechseln",
+    "description": "Ein Namensraum enthält die Einstellungen, mit denen Läufe gestartet werden. Wählen Sie ihn über seinen Namen.",
+    "general": "Allgemein",
+    "name": "Name",
+    "settings": "Einstellungen",
+    "save": "Speichern",
+    "delete": "Löschen",
+    "deleteQuestion": "Diesen Namensraum löschen?",
+    "cancel": "Abbrechen"
   }
 }

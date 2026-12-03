@@ -208,5 +208,18 @@
     "hide": "パネルを隠す",
     "showSteps": "{{count}} ステップを表示",
     "hideSteps": "ステップを隠す"
+  },
+  "namespace": {
+    "new": "新しい名前空間",
+    "edit": "名前空間を編集",
+    "switch": "名前空間を切り替え",
+    "description": "名前空間は、実行の開始時に使う設定を保持します。名前で選択します。",
+    "general": "一般",
+    "name": "名前",
+    "settings": "設定",
+    "save": "保存",
+    "delete": "削除",
+    "deleteQuestion": "この名前空間を削除しますか？",
+    "cancel": "キャンセル"
   }
 }
