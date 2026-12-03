@@ -9,6 +9,7 @@ import {
   buildSectionTree,
   findSection,
   sectionModuleIds,
+  withoutLoneSection,
 } from "./testSections";
 
 const moduleStub = (name: string, section: string[] = []): TestItem => ({
@@ -163,5 +164,90 @@ describe("findSection", () => {
  then undefined is returned`, () => {
     expect(findSection(tree, ["missing"])).toBeUndefined();
     expect(findSection(tree, ["autofocus", "missing"])).toBeUndefined();
+  });
+});
+
+describe("withoutLoneSection", () => {
+  test(`given every module in one section,
+ when the list is headed,
+ then it starts from that section's modules`, () => {
+    const tree = buildSectionTree({
+      "installation/test_1_reception": moduleStub("Reception", ["installation"]),
+      "installation/test_2_rackmount": moduleStub("Rackmount", ["installation"]),
+    });
+
+    const shown = withoutLoneSection(tree);
+
+    expect(shown.path).toEqual(["installation"]);
+    expect(shown.modules.map((module) => module.id)).toEqual([
+      "installation/test_1_reception",
+      "installation/test_2_rackmount",
+    ]);
+    expect(shown.children).toHaveLength(0);
+  });
+
+  test(`given a lone section holding a lone section,
+ when the list is headed,
+ then it starts from the innermost one`, () => {
+    const tree = buildSectionTree({
+      "autofocus/fine/test_1_dither": moduleStub("Dither", ["autofocus", "fine"]),
+    });
+
+    const shown = withoutLoneSection(tree);
+
+    expect(shown.path).toEqual(["autofocus", "fine"]);
+    expect(shown.modules.map((module) => module.id)).toEqual([
+      "autofocus/fine/test_1_dither",
+    ]);
+  });
+
+  test(`given two sections,
+ when the list is headed,
+ then it starts from the root and both keep their header`, () => {
+    const tree = buildSectionTree({
+      "laser/test_1_power": moduleStub("Power", ["laser"]),
+      "camera/test_1_frame": moduleStub("Frame", ["camera"]),
+    });
+
+    const shown = withoutLoneSection(tree);
+
+    expect(shown.path).toEqual([]);
+    expect(shown.children.map((child) => child.path)).toEqual([
+      ["laser"],
+      ["camera"],
+    ]);
+  });
+
+  test(`given a lone section holding modules and a section,
+ when the list is headed,
+ then it starts from that section and its inner section keeps its header`, () => {
+    const tree = buildSectionTree({
+      "autofocus/test_1_coarse": moduleStub("Coarse", ["autofocus"]),
+      "autofocus/fine/test_1_dither": moduleStub("Dither", ["autofocus", "fine"]),
+    });
+
+    const shown = withoutLoneSection(tree);
+
+    expect(shown.path).toEqual(["autofocus"]);
+    expect(shown.modules.map((module) => module.id)).toEqual([
+      "autofocus/test_1_coarse",
+    ]);
+    expect(shown.children.map((child) => child.path)).toEqual([
+      ["autofocus", "fine"],
+    ]);
+  });
+
+  test(`given modules without a section,
+ when the list is headed,
+ then it starts from the root`, () => {
+    const tree = buildSectionTree({
+      test_1: moduleStub("One"),
+      test_2: moduleStub("Two"),
+    });
+
+    const shown = withoutLoneSection(tree);
+
+    expect(shown.path).toEqual([]);
+    expect(shown.modules.map((module) => module.id)).toEqual(["test_1", "test_2"]);
   });
 });

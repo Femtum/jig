@@ -68,6 +68,25 @@ export function buildSectionTree(modules: Dictionary<TestItem>): SectionNode {
 }
 
 /**
+ * The node whose contents head the tests list.
+ *
+ * A section that holds every module tells nothing apart: its header would
+ * only be one more level to open, named like what the list is already about.
+ * Its contents are listed directly instead, and so on down while a section
+ * stands alone. The modules keep their section, so runs and links are as before.
+ *
+ * @param {SectionNode} root - The root section tree node.
+ * @returns {SectionNode} The root, or the lone section the list starts from.
+ */
+export function withoutLoneSection(root: SectionNode): SectionNode {
+  let shown = root;
+  while (shown.modules.length === 0 && shown.children.length === 1) {
+    shown = shown.children[0];
+  }
+  return shown;
+}
+
+/**
  * Moves the top-level Default section to the front of the root children.
  */
 function moveDefaultSectionFirst(root: SectionNode): void {

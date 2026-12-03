@@ -280,3 +280,35 @@ describe("SuiteList heading", () => {
     expect(screen.getByText(/suiteList\.standName: Bench 3/)).toBeInTheDocument();
   });
 });
+
+describe("SuiteList with every module in one section", () => {
+  test(`given a run whose modules all sit in one section,
+ when the list is rendered,
+ then the modules are listed without a header for that section`, () => {
+    const db_state: TestRunI = {
+      name: "Femtum Platform E2E Installation",
+      status: "ready",
+      modules: {
+        "installation/test_1_reception": moduleStub("Reception", ["installation"]),
+        "installation/test_2_rackmount": moduleStub("Rackmount", ["installation"]),
+      },
+    };
+
+    render(
+      <MemoryRouter>
+        <I18nextProvider i18n={i18n}>
+          <SuiteList db_state={db_state} defaultClose={false} />
+        </I18nextProvider>
+      </MemoryRouter>
+    );
+
+    expect(document.querySelector('[data-section="installation"]')).toBeNull();
+    expect(
+      screen.getByTestId("module-installation/test_1_reception")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId("module-installation/test_2_rackmount")
+    ).toBeInTheDocument();
+  });
+});
+

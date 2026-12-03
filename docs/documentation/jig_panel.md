@@ -77,6 +77,9 @@ page. Each module row also has its own **Run** button to start only that module.
 Going back to **Tests** re-collects the full suite after a partial group or
 module run.
 
+When every module of the list sits in one section, that section has no header:
+its modules are listed directly, as a header would tell nothing apart.
+
 **Run all** / **Stop** live in the top navigation bar (spacebar still toggles
 them). There is no bottom progress footer.
 
