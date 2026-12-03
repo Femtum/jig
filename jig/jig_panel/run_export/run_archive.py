@@ -3,6 +3,7 @@
 """A stored run as a zip archive: one folder per module and per case, in run order.
 
     <run name>_<start>/
+        report.pdf                the report, when the caller adds it
         run.json                  the run as stored
         summary.csv               one line per case
         measurements.csv          every measurement of the run
