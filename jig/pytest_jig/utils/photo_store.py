@@ -11,11 +11,13 @@ quotes the hash can later prove the file is the one the operator took.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import re
+import secrets
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
@@ -138,3 +140,79 @@ def find_photo(photo_id: str, directory: Path | None = None) -> Photo:
 
 def _record_path(directory: Path, photo_id: str) -> Path:
     return directory / f"{photo_id}.json"
+
+
+# --- Capture from another device -------------------------------------------
+#
+# While a photo dialog is open, a phone can upload to it: the dialog has a
+# capture token, shown to the operator as a QR code. A token is open from the
+# moment its widget is created until the dialog is answered, and never longer
+# than CAPTURE_LIFETIME, so a code photographed or left on screen stops
+# working. The photos a phone sends are listed under the token, where the
+# dialog on the laptop picks them up.
+
+CAPTURE_DIRECTORY_NAME = "captures"
+CAPTURE_LIFETIME = timedelta(hours=4)
+_CAPTURE_TOKEN = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
+
+
+def new_capture_token() -> str:
+    """An unguessable token for one photo dialog."""
+    return secrets.token_urlsafe(24)
+
+
+def open_capture(token: str, directory: Path | None = None) -> None:
+    """Let devices upload to the dialog the token belongs to."""
+    _capture_path(token, directory).write_text(json.dumps({"photo_ids": []}))
+
+
+def close_capture(token: str, directory: Path | None = None) -> None:
+    """Stop accepting uploads for the token; closing twice is harmless."""
+    with contextlib.suppress(FileNotFoundError, PhotoError):
+        _capture_path(token, directory).unlink()
+
+
+def is_capture_open(token: str, directory: Path | None = None) -> bool:
+    """Whether the token's dialog is still waiting for photos."""
+    try:
+        path = _capture_path(token, directory)
+        age = datetime.now(timezone.utc) - datetime.fromtimestamp(
+            path.stat().st_mtime, tz=timezone.utc,
+        )
+    except (FileNotFoundError, PhotoError):
+        return False
+    return age <= CAPTURE_LIFETIME
+
+
+def add_capture_photo(token: str, photo: Photo, directory: Path | None = None) -> None:
+    """List a photo a device sent under the token.
+
+    Raises:
+        PhotoError: If the token is not open.
+    """
+    if not is_capture_open(token, directory):
+        msg = "This photo request is closed"
+        raise PhotoError(msg)
+    path = _capture_path(token, directory)
+    record = json.loads(path.read_text())
+    record["photo_ids"].append(photo.id)
+    path.write_text(json.dumps(record))
+
+
+def capture_photos(token: str, directory: Path | None = None) -> list[Photo]:
+    """The photos devices sent under the token, oldest first; none once closed."""
+    if not is_capture_open(token, directory):
+        return []
+    record = json.loads(_capture_path(token, directory).read_text())
+    return [find_photo(photo_id, directory) for photo_id in record["photo_ids"]]
+
+
+def _capture_path(token: str, directory: Path | None) -> Path:
+    if not isinstance(token, str) or not _CAPTURE_TOKEN.match(token):
+        msg = "Not a capture token"
+        raise PhotoError(msg)
+    target = (photo_directory() if directory is None else directory) / (
+        CAPTURE_DIRECTORY_NAME
+    )
+    target.mkdir(parents=True, exist_ok=True)
+    return target / f"{token}.json"

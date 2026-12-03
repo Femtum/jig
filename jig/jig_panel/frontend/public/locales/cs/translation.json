@@ -125,7 +125,8 @@
       "remove": "Odebrat",
       "count": "{{count}} z {{max}} fotografií",
       "tooFew": "Pořiďte alespoň {{min}} fotografii(e)",
-      "stillUploading": "Počkejte na dokončení nahrávání fotografií"
+      "stillUploading": "Počkejte na dokončení nahrávání fotografií",
+      "scanHint": "Nebo naskenujte telefonem ve stejné síti Wi-Fi"
     }
   },
   "suiteList": {

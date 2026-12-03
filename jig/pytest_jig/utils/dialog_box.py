@@ -15,7 +15,14 @@ from uuid import uuid4
 
 from jig.pytest_jig.utils.exception import ImageError, WidgetInfoError
 from jig.pytest_jig.utils.form_fields import FormAnswerError, FormField
-from jig.pytest_jig.utils.photo_store import Photo, PhotoError, find_photo
+from jig.pytest_jig.utils.photo_store import (
+    Photo,
+    PhotoError,
+    close_capture,
+    find_photo,
+    new_capture_token,
+    open_capture,
+)
 
 
 class WidgetType(Enum):
@@ -352,6 +359,11 @@ class PhotoWidget(IWidget):
         self.max_photos = max_photos
         self.info["min_photos"] = min_photos
         self.info["max_photos"] = max_photos
+        # A phone scanning the dialog's QR code uploads under this token,
+        # accepted until the dialog is answered.
+        self.capture_token = new_capture_token()
+        self.info["capture_token"] = self.capture_token
+        open_capture(self.capture_token)
 
     def convert_data(self, input_data: str | list | None) -> list[Photo]:
         """Resolve the photo ids the panel sent into the stored photos.
@@ -380,6 +392,7 @@ class PhotoWidget(IWidget):
         if not isinstance(photo_ids, list):
             msg = f"A photo answer must be a JSON list of ids, got {input_data!r}"
             raise PhotoError(msg)
+        close_capture(self.capture_token)
         if not self.min_photos <= len(photo_ids) <= self.max_photos:
             msg = (
                 f"Expected {self.min_photos} to {self.max_photos} photos, "

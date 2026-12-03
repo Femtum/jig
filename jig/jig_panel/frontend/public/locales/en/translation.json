@@ -125,7 +125,8 @@
       "remove": "Remove",
       "count": "{{count}} of {{max}} photos",
       "tooFew": "Take at least {{min}} photo(s)",
-      "stillUploading": "Wait for the photos to finish uploading"
+      "stillUploading": "Wait for the photos to finish uploading",
+      "scanHint": "Or scan with a phone on the same Wi-Fi"
     }
   },
   "suiteList": {

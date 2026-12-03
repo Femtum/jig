@@ -125,7 +125,8 @@
       "remove": "Quitar",
       "count": "{{count}} de {{max}} fotos",
       "tooFew": "Tome al menos {{min}} foto(s)",
-      "stillUploading": "Espere a que terminen de subirse las fotos"
+      "stillUploading": "Espere a que terminen de subirse las fotos",
+      "scanHint": "O escanee con un teléfono en la misma red Wi-Fi"
     }
   },
   "suiteList": {

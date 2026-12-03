@@ -125,7 +125,8 @@
       "remove": "削除",
       "count": "{{count}} / {{max}} 枚",
       "tooFew": "少なくとも {{min}} 枚撮影してください",
-      "stillUploading": "写真のアップロード完了をお待ちください"
+      "stillUploading": "写真のアップロード完了をお待ちください",
+      "scanHint": "または同じ Wi-Fi のスマートフォンでスキャン"
     }
   },
   "suiteList": {
