@@ -651,6 +651,27 @@ files = [
 ]
 
 [[package]]
+name = "hatchling"
+version = "1.33.0"
+description = "Modern, extensible Python build backend"
+optional = true
+python-versions = ">=3.10"
+groups = ["main"]
+markers = "extra == \"tests\""
+files = [
+    {file = "hatchling-1.33.0-py3-none-any.whl", hash = "sha256:415290b84f464d2884303fca8974d38e7b85579069fab02a15db0828fbb1446d"},
+    {file = "hatchling-1.33.0.tar.gz", hash = "sha256:4c422bd4d554fcff5de5b73e9596f85e41e9f97f7e553d8f7595ecb31a627bef"},
+]
+
+[package.dependencies]
+packaging = ">=24.2"
+pathspec = ">=0.10.1"
+pluggy = ">=1.0.0"
+tomli = {version = ">=1.2.2", markers = "python_version < \"3.11\""}
+tomlkit = ">=0.11.1"
+trove-classifiers = "*"
+
+[[package]]
 name = "httpcore2"
 version = "2.14.0"
 description = "A minimal low-level HTTP client."
@@ -1427,7 +1448,7 @@ description = "Utility library for gitignore style pattern matching of file path
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"dev\""
+markers = "extra == \"dev\" or extra == \"tests\""
 files = [
     {file = "pathspec-1.1.1-py3-none-any.whl", hash = "sha256:a00ce642f577bf7f473932318056212bc4f8bfdf53128c78bbd5af0b9b20b189"},
     {file = "pathspec-1.1.1.tar.gz", hash = "sha256:17db5ecd524104a120e173814c90367a96a98d07c45b2e10c2f3919fff91bf5a"},
@@ -2058,6 +2079,32 @@ files = [
 ]
 
 [[package]]
+name = "tomlkit"
+version = "0.15.3"
+description = "Style preserving TOML library"
+optional = true
+python-versions = ">=3.9"
+groups = ["main"]
+markers = "extra == \"tests\""
+files = [
+    {file = "tomlkit-0.15.3-py3-none-any.whl", hash = "sha256:a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1"},
+    {file = "tomlkit-0.15.3.tar.gz", hash = "sha256:b3c3020ec1a4bd469d12e31fb4da938e7f6ba758cdbec3fd9047db63120eaf81"},
+]
+
+[[package]]
+name = "trove-classifiers"
+version = "2026.9.21.13"
+description = "Canonical source for classifiers on PyPI (pypi.org)."
+optional = true
+python-versions = "*"
+groups = ["main"]
+markers = "extra == \"tests\""
+files = [
+    {file = "trove_classifiers-2026.9.21.13-py3-none-any.whl", hash = "sha256:8b1ff4f9c191b1040b71c37f1e445ab99732911e3cd91de52838453a854d7a17"},
+    {file = "trove_classifiers-2026.9.21.13.tar.gz", hash = "sha256:0a9ebc8d4e2f3e8a22848c5258033035bec17a3012ac3fea16dbaa764489eb71"},
+]
+
+[[package]]
 name = "truststore"
 version = "0.10.5"
 description = "Verify certificates using native system trust stores"
@@ -2252,9 +2299,9 @@ type = ["pytest-mypy (>=1.0.1) ; platform_python_implementation != \"PyPy\""]
 [extras]
 build = ["build"]
 dev = ["mypy", "ruff", "wemake-python-styleguide"]
-tests = ["httpx2", "psutil", "pytest-timeout"]
+tests = ["hatchling", "httpx2", "psutil", "pytest-timeout"]
 
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.10,<4"
-content-hash = "32b2046b1d4a5e4e1b06e17799ad4de072690a227b144e22b189ad076b2b3a3e"
+content-hash = "2f6f33537a548f25680b7712ba4afa1cc9d482a022266df00dd251c398ca84e3"
