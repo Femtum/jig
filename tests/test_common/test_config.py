@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 import tomli
 import tomli_w
 
@@ -201,7 +202,7 @@ def test_config_manager_create_config(tmp_path: Path):
     assert config_data == expected_data
 
 
-def test_read_config_success(tmp_path: Path):
+def test_read_config_success(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     test_config_data = {
         "title": "Test Jig Config",
         "tests_name": "My tests",
@@ -237,6 +238,7 @@ def test_read_config_success(tmp_path: Path):
     Path.mkdir(tests_dir, exist_ok=True, parents=True)
     with Path.open(tests_dir / "jig.toml", "w") as file:
         file.write(tomli_w.dumps(test_config_data))
+    monkeypatch.delenv("JIG_FRONTEND_HOST", raising=False)
 
     config_manager = ConfigManager()
     config = config_manager.read_config(tests_dir)
@@ -287,3 +289,35 @@ def test_read_config_success(tmp_path: Path):
         config.stand_cloud.autosync_timeout
         == test_config_data["stand_cloud"]["autosync_timeout"]
     )
+
+
+def test_read_config_takes_the_frontend_host_from_the_environment(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    _write_default_config(tmp_path)
+    monkeypatch.setenv("JIG_FRONTEND_HOST", "0.0.0.0")  # noqa: S104
+
+    config = ConfigManager().read_config(tmp_path)
+
+    assert config is not None
+    assert config.frontend.host == "0.0.0.0"  # noqa: S104
+    assert config.database.doc_id == f"0.0.0.0_{config.frontend.port}"
+
+
+def test_read_config_keeps_the_toml_host_without_the_variable(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    _write_default_config(tmp_path)
+    monkeypatch.delenv("JIG_FRONTEND_HOST", raising=False)
+
+    config = ConfigManager().read_config(tmp_path)
+
+    assert config is not None
+    assert config.frontend.host == "localhost"
+
+
+def _write_default_config(tests_dir: Path) -> None:
+    default = JigConfig().model_dump(exclude={"test_configs"})
+    (tests_dir / "jig.toml").write_text(tomli_w.dumps(default))

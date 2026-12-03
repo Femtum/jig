@@ -66,3 +66,49 @@ def test_sdist_ships_the_build_script():
     force_include = _build_config()["targets"]["sdist"]["force-include"]
 
     assert force_include[BUILD_SCRIPT] == BUILD_SCRIPT
+
+
+def _build_script() -> Any:  # noqa: ANN401 — a module loaded from a path
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("hatch_build", BUILD_SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _frontend(tmp_path: Path) -> Path:
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "App.tsx").write_text("export const a = 1;")
+    (tmp_path / "package.json").write_text("{}")
+    (tmp_path / "dist").mkdir()
+    return tmp_path
+
+
+def test_a_bundle_built_from_the_sources_there_is_kept(tmp_path: Path):
+    hook = _build_script()
+    frontend = _frontend(tmp_path)
+    (frontend / "dist" / hook.SOURCE_STAMP).write_text(hook.source_stamp(frontend))
+
+    assert hook.is_bundle_current(frontend)
+
+
+def test_a_bundle_left_from_older_sources_is_rebuilt(tmp_path: Path):
+    """Poetry reuses its clone of a git dependency, bundle included."""
+    hook = _build_script()
+    frontend = _frontend(tmp_path)
+    (frontend / "dist" / hook.SOURCE_STAMP).write_text(hook.source_stamp(frontend))
+
+    (frontend / "src" / "App.tsx").write_text("export const a = 2;")
+
+    assert not hook.is_bundle_current(frontend)
+
+
+def test_a_bundle_without_a_stamp_is_rebuilt(tmp_path: Path):
+    assert not _build_script().is_bundle_current(_frontend(tmp_path))
+
+
+def test_a_bundle_without_its_sources_is_kept(tmp_path: Path):
+    (tmp_path / "dist").mkdir()
+
+    assert _build_script().is_bundle_current(tmp_path)
