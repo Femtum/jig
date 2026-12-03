@@ -43,6 +43,11 @@
         "uuid6",
         "python-dotenv",
 
+        # PDF report of a run
+        # 2.8.2 is the first release where a report text holding "{nb}" is not
+        # rewritten into the page count.
+        "fpdf2>=2.8.2, <3",
+
         # Frontend
         "fastapi>=0.100.1",
         "uvicorn>=0.23.2",
@@ -68,6 +73,8 @@
             "pytest-timeout==2.4.0",
             # fastapi's TestClient, which the panel route tests use, runs on it.
             "httpx2>=2",
+            # Reads the text of the PDF report back, to check what it prints.
+            "pypdf>=5",
         ]
 
     [project.urls]
