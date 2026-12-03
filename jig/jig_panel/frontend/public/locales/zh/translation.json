@@ -116,6 +116,16 @@
       "aboveMaximum": "不得大于 {{maximum}}",
       "optional": "（可选）",
       "noChoice": "— 请选择 —"
+    },
+    "photo": {
+      "takePhoto": "拍照",
+      "chooseFile": "选择文件",
+      "uploading": "上传中…",
+      "uploadFailed": "上传失败，请重试",
+      "remove": "移除",
+      "count": "{{count}} / {{max}} 张照片",
+      "tooFew": "请至少拍摄 {{min}} 张照片",
+      "stillUploading": "请等待照片上传完成"
     }
   },
   "suiteList": {
@@ -176,5 +186,12 @@
   "module": {
     "run": "运行",
     "runAria": "运行模块 {{name}}"
+  },
+  "casePhotos": {
+    "title": "照片",
+    "open": "打开照片 {{index}}",
+    "takenAt": "拍摄时间",
+    "sha256": "SHA-256",
+    "openOriginal": "打开原图"
   }
 }

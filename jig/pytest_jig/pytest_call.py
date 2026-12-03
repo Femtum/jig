@@ -31,9 +31,10 @@ from jig.pytest_jig.utils import (
 from jig.pytest_jig.utils.node_info import module_id_from_nodeid
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from jig.common.config import JigConfig
+    from jig.pytest_jig.utils.photo_store import Photo
 
 
 @dataclass
@@ -575,6 +576,31 @@ def set_case_measurement(measurement: NumericMeasurement | StringMeasurement) ->
     reporter.update_db_by_doc()
 
     return len(measurements) - 1
+
+
+def set_case_photos(photos: Sequence[Photo]) -> None:
+    """Attach photos to the current case, in the panel and in the report.
+
+    Unlike an artifact, which only the report keeps, the photos are shown
+    under the case in the panel and in the run history. Each call adds to
+    the photos already attached.
+
+    Args:
+        photos (Sequence[Photo]): photos stored by a `PhotoWidget`.
+    """
+    current_test = _get_current_test()
+    reporter = RunnerReporter()
+    key = reporter.generate_key(
+        DF.MODULES,
+        current_test.module_id,
+        DF.CASES,
+        current_test.case_id,
+        DF.PHOTOS,
+    )
+    attached = reporter.get_field(key) or []
+    attached.extend(photo.to_dict() for photo in photos)
+    reporter.set_doc_value(key, attached)
+    reporter.update_db_by_doc()
 
 
 def set_case_chart(chart: Chart) -> None:
