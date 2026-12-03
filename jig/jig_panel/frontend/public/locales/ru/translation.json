@@ -116,6 +116,16 @@
       "aboveMaximum": "Должно быть не больше {{maximum}}",
       "optional": "(необязательно)",
       "noChoice": "— выберите —"
+    },
+    "photo": {
+      "takePhoto": "Сделать фото",
+      "chooseFile": "Выбрать файл",
+      "uploading": "Загрузка…",
+      "uploadFailed": "Ошибка загрузки, попробуйте снова",
+      "remove": "Удалить",
+      "count": "{{count}} из {{max}} фото",
+      "tooFew": "Сделайте не менее {{min}} фото",
+      "stillUploading": "Дождитесь окончания загрузки фото"
     }
   },
   "suiteList": {
@@ -176,5 +186,12 @@
   "module": {
     "run": "Запуск",
     "runAria": "Запустить модуль {{name}}"
+  },
+  "casePhotos": {
+    "title": "Фото",
+    "open": "Открыть фото {{index}}",
+    "takenAt": "Снято",
+    "sha256": "SHA-256",
+    "openOriginal": "Открыть оригинал"
   }
 }

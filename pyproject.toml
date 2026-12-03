@@ -65,7 +65,9 @@
             # The version that builds the package stays pinned in [build-system].
             "hatchling",
             "psutil~=7.0.0",
-            "pytest-timeout==2.4.0"
+            "pytest-timeout==2.4.0",
+            # fastapi's TestClient, which the panel route tests use, runs on it.
+            "httpx2>=2",
         ]
 
     [project.urls]

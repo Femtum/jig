@@ -42,6 +42,7 @@ import type { SeriesStyle } from "@/lib/chartSeries";
 import { cn } from "@/lib/utils";
 import { TestName } from "./TestName";
 import { TestStatus } from "./TestStatus";
+import { casePhotos, type CasePhoto } from "@/lib/casePhotos";
 import TestData from "./TestData";
 import RunTimer from "./RunTimer";
 import {
@@ -147,6 +148,7 @@ interface Measurement {
  * @property {Record<string, unknown>} artifact - Test artifacts and metadata
  * @property {DialogBoxProps} dialog_box - Dialog box configuration
  * @property {ChartData} [chart] - Optional chart data for visualization
+ * @property {CasePhoto[]} [photos] - Photos attached with `jig.set_case_photos`
  */
 export interface Case {
   status: string;
@@ -159,6 +161,7 @@ export interface Case {
   artifact: Record<string, unknown>;
   dialog_box: DialogBoxProps;
   chart?: ChartData;
+  photos?: CasePhoto[];
 }
 
 /**
@@ -1022,6 +1025,8 @@ export class TestSuite extends React.Component<Props, State> {
         testSuiteIndex={this.props.index}
         testCaseIndex={rowIndex}
         chart={test.chart}
+        photos={casePhotos(test.photos)}
+        caseName={test.name}
         dataColumnWidth={this.state.dataColumnWidth}
         measurementDisplay={this.props.measurementDisplay}
       />

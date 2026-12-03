@@ -38,6 +38,7 @@ class CaseStateStore(IBaseResult):
     msg: dict | None = None
     measurements: list[NumericMeasurement | StringMeasurement] = []
     chart: Chart | None = None
+    photos: list[dict] = []
     attempt: int = 0
     group: Group
     dialog_box: dict = {}
@@ -50,6 +51,7 @@ class CaseRunStore(IBaseResult):
     msg: dict | None = None
     measurements: list[NumericMeasurement | StringMeasurement] = []
     chart: Chart | None = None
+    photos: list[dict] = []
     attempt: int = 0
     group: Group
     artifact: dict = {}

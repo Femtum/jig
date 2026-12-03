@@ -26,6 +26,14 @@ import {
   calculateDialogDimensions,
 } from "./DialogUtils";
 import { FormWidgetComponent } from "./FormWidget";
+import { PhotoWidgetComponent } from "./PhotoWidget";
+import {
+  photoAnswer,
+  photoBounds,
+  photoProblem,
+  type PhotoProblem,
+  type TakenPhoto,
+} from "@/lib/photoWidget";
 import {
   formAnswer,
   initialFormValues,
@@ -77,6 +85,7 @@ export enum WidgetType {
   Checkbox = "checkbox",
   Multistep = "multistep",
   Form = "form",
+  Photo = "photo",
 }
 
 interface ImageComponent {
@@ -115,6 +124,9 @@ interface WidgetInfo {
   fields?: string[] | FormFieldInfo[];
   text?: string;
   steps?: Step[];
+  /** The fewest and most photos a photo widget accepts. */
+  min_photos?: number;
+  max_photos?: number;
 }
 
 /**
@@ -599,6 +611,10 @@ export function StartConfirmationDialog(props: Readonly<Props>): JSX.Element {
     initialFormValues(fields),
   );
   const [formErrors, setFormErrors] = useState<FormErrors>({});
+  const [photos, setPhotos] = useState<TakenPhoto[]>([]);
+  const [shownPhotoProblem, setShownPhotoProblem] =
+    useState<PhotoProblem>(null);
+  const bounds = photoBounds(props.widget_info);
   const [imageDimensions, setImageDimensions] = useState(
     BASE_DIALOG_DIMENSIONS,
   );
@@ -624,6 +640,7 @@ export function StartConfirmationDialog(props: Readonly<Props>): JSX.Element {
     WidgetType.RadioButton,
     WidgetType.Checkbox,
     WidgetType.Form,
+    WidgetType.Photo,
   ].includes(widgetType);
 
   /**
@@ -676,6 +693,8 @@ export function StartConfirmationDialog(props: Readonly<Props>): JSX.Element {
         );
       case WidgetType.Form:
         return formAnswer(fields, formValues);
+      case WidgetType.Photo:
+        return photoAnswer(photos);
       default:
         return "ok";
     }
@@ -719,6 +738,11 @@ export function StartConfirmationDialog(props: Readonly<Props>): JSX.Element {
           const errors = validateFormValues(fields, formValues);
           setFormErrors(errors);
           return Object.keys(errors).length === 0;
+        }
+        case WidgetType.Photo: {
+          const problem = photoProblem(photos, bounds.min);
+          setShownPhotoProblem(problem);
+          return problem === null;
         }
         default:
           break;
@@ -1006,6 +1030,11 @@ export function StartConfirmationDialog(props: Readonly<Props>): JSX.Element {
     setSelectedCheckboxes([]);
     setFormValues(initialFormValues(formFields(props.widget_info)));
     setFormErrors({});
+    setPhotos((current) => {
+      current.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
+      return [];
+    });
+    setShownPhotoProblem(null);
     // The widget description arrives again with every sync of the run
     // document; only a new dialog id may discard what the operator typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1161,6 +1190,14 @@ export function StartConfirmationDialog(props: Readonly<Props>): JSX.Element {
             fontSize={props.font_size ?? BASE_FONT_SIZE}
             onChange={handleFormFieldChange}
             onEnter={props.pass_fail ? focusPassButton : handleConfirm}
+          />
+        )}
+        {widgetType === WidgetType.Photo && (
+          <PhotoWidgetComponent
+            photos={photos}
+            setPhotos={setPhotos}
+            bounds={bounds}
+            problem={shownPhotoProblem && photoProblem(photos, bounds.min)}
           />
         )}
         <p> </p>
