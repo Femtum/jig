@@ -170,3 +170,113 @@ describe("SuiteList", () => {
     expect(screen.getByTestId("module-test_2")).toBeInTheDocument();
   });
 });
+
+describe("SuiteList heading", () => {
+  test(`given a run named after the project and a configuration,
+ when the list is rendered,
+ then the configuration heads it and the project sits above`, () => {
+    const db_state: TestRunI = {
+      name: "Femtum Platform E2E Installation",
+      status: "ready",
+      modules: {},
+    };
+
+    render(
+      <MemoryRouter>
+        <I18nextProvider i18n={i18n}>
+          <SuiteList
+            db_state={db_state}
+            defaultClose={false}
+            projectName="Femtum Platform E2E"
+            configurationNames={["Installation", "FAT and SAT"]}
+          />
+        </I18nextProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Installation"
+    );
+    expect(screen.getByText("Femtum Platform E2E")).toBeInTheDocument();
+  });
+
+  test(`given a run named as the project alone,
+ when the list is rendered,
+ then the project heads it and is not repeated above`, () => {
+    const db_state: TestRunI = {
+      name: "Femtum Platform E2E",
+      status: "ready",
+      modules: {},
+    };
+
+    render(
+      <MemoryRouter>
+        <I18nextProvider i18n={i18n}>
+          <SuiteList
+            db_state={db_state}
+            defaultClose={false}
+            projectName="Femtum Platform E2E"
+            configurationNames={["Installation", "FAT and SAT"]}
+          />
+        </I18nextProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Femtum Platform E2E"
+    );
+    expect(screen.getAllByText("Femtum Platform E2E")).toHaveLength(1);
+  });
+
+  test(`given a stand without a name,
+ when the list is rendered,
+ then no stand tag is shown`, () => {
+    const db_state: TestRunI = {
+      name: "Femtum Platform E2E Installation",
+      status: "ready",
+      modules: {},
+      test_stand: { name: "" } as TestRunI["test_stand"],
+    };
+
+    render(
+      <MemoryRouter>
+        <I18nextProvider i18n={i18n}>
+          <SuiteList
+            db_state={db_state}
+            defaultClose={false}
+            projectName="Femtum Platform E2E"
+            configurationNames={["Installation", "FAT and SAT"]}
+          />
+        </I18nextProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByText(/suiteList\.standName/)).toBeNull();
+  });
+
+  test(`given a stand with a name,
+ when the list is rendered,
+ then its tag names it`, () => {
+    const db_state: TestRunI = {
+      name: "Femtum Platform E2E Installation",
+      status: "ready",
+      modules: {},
+      test_stand: { name: "Bench 3" } as TestRunI["test_stand"],
+    };
+
+    render(
+      <MemoryRouter>
+        <I18nextProvider i18n={i18n}>
+          <SuiteList
+            db_state={db_state}
+            defaultClose={false}
+            projectName="Femtum Platform E2E"
+            configurationNames={["Installation", "FAT and SAT"]}
+          />
+        </I18nextProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/suiteList\.standName: Bench 3/)).toBeInTheDocument();
+  });
+});

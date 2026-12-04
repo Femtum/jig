@@ -38,6 +38,10 @@ export function TestsPage(): React.ReactElement {
                   manualCollectMode
                 }
                 currentTestConfig={appConfig?.current_test_config}
+                projectName={appConfig?.tests_name}
+                configurationNames={appConfig?.test_configs?.map(
+                  (configuration) => configuration.name,
+                )}
                 measurementDisplay={appConfig?.frontend?.measurement_display}
                 manualCollectMode={manualCollectMode}
                 autoScroll={appConfig?.frontend?.auto_scroll || false}
