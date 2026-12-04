@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Everypin
 // GNU General Public License v3.0 (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
 
+import { requestJson, withJsonBody } from "@/lib/panelRequest";
+
 /** A value every namespace holds, as the test project declared it. */
 export interface NamespaceField {
   name: string;
@@ -89,30 +91,11 @@ export const draftOf = (
   ),
 });
 
-/**
- * Send a namespace request; the server answers with every namespace.
- * @param {string} url - The route.
- * @param {RequestInit} init - The method and body.
- * @returns {Promise<NamespacesState>} The namespaces after the request.
- * @throws {Error} With the server's reason when it refuses.
- */
-async function request(url: string, init?: RequestInit): Promise<NamespacesState> {
-  const response = await fetch(url, init);
-  const body: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const detail = (body as { detail?: unknown } | null)?.detail;
-    throw new Error(
-      typeof detail === "string" ? detail : `Request failed (${response.status})`,
-    );
-  }
-  return body as NamespacesState;
-}
+const request = (url: string, init?: RequestInit): Promise<NamespacesState> =>
+  requestJson<NamespacesState>(url, init);
 
-const withBody = (method: string, draft: NamespaceDraft): RequestInit => ({
-  method,
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(draft),
-});
+const withBody = (method: string, draft: NamespaceDraft): RequestInit =>
+  withJsonBody(method, draft);
 
 export const fetchNamespaces = (): Promise<NamespacesState> => request(NAMESPACES_URL);
 

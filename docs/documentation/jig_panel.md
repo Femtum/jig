@@ -177,6 +177,43 @@ What to know:
 - With no namespace created yet, a run starts without any `namespace.*`
   argument; it is for the test to say what it needs.
 
+### Run options
+
+A **run option** is a choice made in the panel before a run and handed to it:
+where its results are kept, for instance. The test project declares the
+options and their choices in [`jig.toml`](./jig_config.md#run_options).
+
+Each option is a group of buttons in the bar of the panel, beside the
+namespace, with the chosen one pressed. Resting the pointer on a button shows
+its description. On a narrow window the name of the option is left out and
+only the buttons remain; on one narrower than the bar itself, a phone or a
+tablet held upright, the bar scrolls sideways rather than cutting off what
+does not fit.
+
+Every run started afterwards receives each option as a start argument, read
+in a test with the [`jig_start_args`](./pytest_jig.md#jig_start_args)
+fixture:
+
+| Start argument | Value |
+| --- | --- |
+| `option.<option name>` | the `value` of the chosen choice |
+
+What to know:
+
+- The choice is made before a run, not asked at each one: it stays as it is
+  until changed, and is in view the whole time.
+- It is kept on the stand, in `<storage_path>/run_options.json`, not in the
+  browser: a phone and a laptop showing the same panel start runs with the
+  same choice. A window reads it again when it comes back to the front and
+  when a run starts or ends, so a change made on another device can take
+  that long to show.
+- The buttons are locked while a run is going: the run was handed its
+  options when it started.
+- An option nothing was chosen for has its `default`, and so does one whose
+  stored choice the project no longer offers.
+- A start argument given when a run is started wins over the option of the
+  same name.
+
 ### Operator panel bar
 
 Operator panel bar displays key system status information in a compact tag-based format.

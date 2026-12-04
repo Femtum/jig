@@ -221,5 +221,8 @@
     "delete": "Удалить",
     "deleteQuestion": "Удалить это пространство имён?",
     "cancel": "Отмена"
+  },
+  "runOption": {
+    "changeFailed": "Не удалось изменить {{option}}"
   }
 }

@@ -221,5 +221,8 @@
     "delete": "Delete",
     "deleteQuestion": "Delete this namespace?",
     "cancel": "Cancel"
+  },
+  "runOption": {
+    "changeFailed": "Could not change {{option}}"
   }
 }
