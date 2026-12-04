@@ -307,6 +307,40 @@ The path to the `pytest.ini` file that defines the specific pytest arguments and
 
 An optional field to provide a more detailed explanation of the configuration.
 
+### namespaces
+
+Namespaces let the operator keep named sets of values in the panel and start
+runs with one of them. See [Namespaces](./jig_panel.md#namespaces).
+
+#### enabled
+
+Shows the namespace switcher at the top left of the panel.
+
+The default value is `false`.
+
+#### fields
+
+The values a namespace holds, as a `[[namespaces.fields]]` table array. Each
+entry has:
+
+- `name`: the key of the value, lowercase letters, digits and underscores. A
+  run reads it as the start argument `namespace.<name>`. `id` and `name` are
+  taken by the namespace itself.
+- `label`: the text shown beside the input.
+- `section`: the heading the input is shown under; optional.
+- `required`: whether an empty value is refused; `true` by default.
+- `placeholder`, `hint`: text shown in the empty input and under it; optional.
+
+```toml
+[namespaces]
+enabled = true
+
+[[namespaces.fields]]
+name = "instrument_api_host"
+label = "Instrument API Host"
+section = "Connection"
+```
+
 ### extra args
 
 Users can add their own fields to the jig.toml file and use them in test plans. 

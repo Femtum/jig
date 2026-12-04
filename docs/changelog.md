@@ -37,6 +37,13 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
   height of its data, the legend sits under the axes in room of its own, and
   a long title wraps to the width. The fullscreen view is framed the same way
   at the size of the dialog.
+* Add **namespaces**: named sets of values, declared by the test project in
+  `jig.toml` (`[namespaces]`), created, edited, deleted and picked at the top
+  left of the panel, and handed to every run as `namespace.*` start
+  arguments. Until now a value that changes with the machine under test, its
+  address for instance, had to be exported in the environment before the
+  panel was started, or committed. Kept in `<storage_path>/namespaces.json`
+  on the stand. See [Namespaces](./documentation/jig_panel.md#namespaces).
 * Export a finished run from its page under **Results**: a **PDF report**
   (identity, summary, then each case with its failure, messages, measurements
   against limits, chart and photos) and its **data as a zip archive**, one
