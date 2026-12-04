@@ -8,7 +8,7 @@ import { withTranslation, WithTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { runTitle } from "@/lib/runTitle";
-import { buildSectionTree } from "@/lib/testSections";
+import { buildSectionTree, withoutLoneSection } from "@/lib/testSections";
 import { SectionContents } from "./SectionContents";
 import { TestItem } from "./TestSuite";
 import { pageTitleClassName } from "./treeStyles";
@@ -169,7 +169,7 @@ export class SuiteList extends React.Component<
 
     const modules: Modules = db_state.modules ?? {};
     this.elements_count = Object.keys(modules).length;
-    const tree = buildSectionTree(modules);
+    const tree = withoutLoneSection(buildSectionTree(modules));
 
     return (
       <>

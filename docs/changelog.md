@@ -37,6 +37,9 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
   height of its data, the legend sits under the axes in room of its own, and
   a long title wraps to the width. The fullscreen view is framed the same way
   at the size of the dialog.
+* List the modules of a lone section directly: when every module of the tests
+  list sits in one section, its header is left out, since it tells nothing
+  apart and was one more level to open. The modules keep their section.
 * Title a run by what was run: under a test configuration a run is named
   "<project> <configuration>", which read as one long heading. The
   configuration now heads the tests list, with the project in small above
