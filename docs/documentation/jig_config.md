@@ -341,6 +341,43 @@ label = "Instrument API Host"
 section = "Connection"
 ```
 
+### run_options
+
+Run options are choices the operator makes in the panel, handed to every run
+started afterwards. See [Run options](./jig_panel.md#run-options).
+
+Each option is an entry of the `[[run_options]]` table array:
+
+- `name`: the key of the option, lowercase letters, digits and underscores. A
+  run reads the choice as the start argument `option.<name>`.
+- `label`: the text shown beside the choices.
+- `choices`: at least two, as a `[[run_options.choices]]` table array. Each
+  has a `value` (the start argument's value, written like a `name`), a `label`
+  (the text of the button) and an optional `description` (shown when the
+  pointer rests on the button).
+- `default`: the `value` of the choice runs are started with until the
+  operator picks another.
+
+```toml
+[[run_options]]
+name = "results"
+label = "Results"
+default = "datastore"
+
+[[run_options.choices]]
+value = "datastore"
+label = "Datastore"
+description = "Recorded on the station"
+
+[[run_options.choices]]
+value = "local"
+label = "Local"
+description = "Kept on this computer only"
+```
+
+A project that declares none has no run option, and nothing is added to its
+runs.
+
 ### extra args
 
 Users can add their own fields to the jig.toml file and use them in test plans. 

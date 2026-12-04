@@ -11,7 +11,14 @@ from pathlib import Path
 import tomli
 import tomli_w
 from dotenv import load_dotenv
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from jig.common.singleton import SingletonMeta
 
@@ -131,7 +138,8 @@ class TestConfigs(BaseModel):
 
 #: Keys a namespace always has, which no field may take.
 RESERVED_NAMESPACE_FIELD_NAMES = frozenset({"id", "name"})
-_NAMESPACE_FIELD_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
+# What a run receives as `namespace.<key>` or `option.<key>=<value>`.
+_START_ARG_KEY = re.compile(r"^[a-z][a-z0-9_]*$")
 
 
 class NamespaceFieldConfig(BaseModel):
@@ -149,7 +157,7 @@ class NamespaceFieldConfig(BaseModel):
     @field_validator("name")
     @classmethod
     def _name_is_a_key(cls, name: str) -> str:
-        if not _NAMESPACE_FIELD_NAME.fullmatch(name):
+        if not _START_ARG_KEY.fullmatch(name):
             msg = (
                 f"A namespace field name must be lowercase letters, digits and "
                 f"underscores, starting with a letter; got {name!r}"
@@ -182,6 +190,77 @@ class NamespacesConfig(BaseModel):
         return fields
 
 
+class RunOptionChoiceConfig(BaseModel):
+    """One of the values a run option can take."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    value: str
+    label: str
+    description: str = ""
+
+    @field_validator("value")
+    @classmethod
+    def _value_is_a_key(cls, value: str) -> str:
+        if not _START_ARG_KEY.fullmatch(value):
+            msg = (
+                f"The value of a run option choice must be lowercase letters, "
+                f"digits and underscores, starting with a letter; got {value!r}"
+            )
+            raise ValueError(msg)
+        return value
+
+
+MINIMUM_RUN_OPTION_CHOICES = 2
+
+
+class RunOptionConfig(BaseModel):
+    """A choice the operator makes in the panel, handed to each run."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    label: str
+    choices: list[RunOptionChoiceConfig]
+    default: str
+
+    @field_validator("name")
+    @classmethod
+    def _name_is_a_key(cls, name: str) -> str:
+        if not _START_ARG_KEY.fullmatch(name):
+            msg = (
+                f"A run option name must be lowercase letters, digits and "
+                f"underscores, starting with a letter; got {name!r}"
+            )
+            raise ValueError(msg)
+        return name
+
+    @field_validator("choices")
+    @classmethod
+    def _choices_are_distinct(
+        cls,
+        choices: list[RunOptionChoiceConfig],
+    ) -> list[RunOptionChoiceConfig]:
+        if len(choices) < MINIMUM_RUN_OPTION_CHOICES:
+            msg = "A run option needs at least two choices"
+            raise ValueError(msg)
+        values = [choice.value for choice in choices]
+        if len(values) != len(set(values)):
+            msg = "Two choices of a run option share a value"
+            raise ValueError(msg)
+        return choices
+
+    @model_validator(mode="after")
+    def _default_is_a_choice(self) -> RunOptionConfig:
+        if self.default not in {choice.value for choice in self.choices}:
+            msg = (
+                f"The default of run option {self.name!r}, {self.default!r}, "
+                f"is not one of its choices"
+            )
+            raise ValueError(msg)
+        return self
+
+
 class JigConfig(BaseModel, extra="allow"):
     """Jig configuration."""
 
@@ -195,6 +274,19 @@ class JigConfig(BaseModel, extra="allow"):
     current_test_config: str = ""
     test_configs: list[TestConfig] = []
     namespaces: NamespacesConfig = NamespacesConfig()
+    run_options: list[RunOptionConfig] = []
+
+    @field_validator("run_options")
+    @classmethod
+    def _run_option_names_are_unique(
+        cls,
+        run_options: list[RunOptionConfig],
+    ) -> list[RunOptionConfig]:
+        names = [option.name for option in run_options]
+        if len(names) != len(set(names)):
+            msg = "Two run options share a name"
+            raise ValueError(msg)
+        return run_options
 
     def model_post_init(self, __context) -> None:  # noqa: ANN001,PYI063
         """Get database document name."""

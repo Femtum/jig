@@ -43,7 +43,8 @@ def test_the_address_is_drawn_as_a_qr_code(client: TestClient, token: str):
 
 
 def test_a_photo_sent_from_the_phone_is_listed_for_the_dialog(
-    client: TestClient, token: str,
+    client: TestClient,
+    token: str,
 ):
     sent = client.post(
         f"/api/capture/{token}/photos",
@@ -83,7 +84,9 @@ def test_an_unknown_token_opens_nothing(client: TestClient):
 
 
 def test_a_local_only_panel_shows_no_code(
-    client: TestClient, token: str, monkeypatch: pytest.MonkeyPatch,
+    client: TestClient,
+    token: str,
+    monkeypatch: pytest.MonkeyPatch,
 ):
     monkeypatch.setattr(capture, "reachable_host", lambda _host: None)
 

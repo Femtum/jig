@@ -5,17 +5,22 @@
 A test project declares in `jig.toml` which values a namespace holds, for
 instance the address of the machine under test. The operator creates
 namespaces in the panel and picks one; its values are handed to every run as
-start arguments. They live in one JSON file beside the stored runs, on the
-stand and not in the test project, so they never reach its repository.
+start arguments. They live in one JSON file of the stand
+(`jig.jig_panel.stand_file`).
 """
 
 from __future__ import annotations
 
-import json
-import threading
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING
 from uuid import uuid4
+
+from jig.jig_panel.stand_file import (
+    StandFileError,
+    read_json,
+    stand_file_lock,
+    write_json,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -26,12 +31,6 @@ if TYPE_CHECKING:
 #: Start arguments of a namespace are named `namespace.<key>`.
 START_ARG_PREFIX = "namespace."
 
-# The panel serves requests from several threads. A change reads the file,
-# edits it and writes it back, which two requests must not interleave; and a
-# read must not hold the file open while another request moves a new one over
-# it, which Windows refuses. Reentrant, since a change reads under the lock.
-_file_lock = threading.RLock()
-
 
 class NamespaceError(ValueError):
     """A namespace was refused as written; says which part and why."""
@@ -39,10 +38,6 @@ class NamespaceError(ValueError):
 
 class NamespaceNotFoundError(LookupError):
     """No namespace is stored under the id."""
-
-
-class NamespaceFileError(RuntimeError):
-    """The file of namespaces cannot be used as it is; says where and why."""
 
 
 @dataclass(frozen=True)
@@ -73,7 +68,7 @@ class NamespacesSnapshot:
 class NamespaceStore:
     """The namespaces of a stand, in one JSON file.
 
-    Reading raises `NamespaceFileError` when the file is not the JSON this
+    Reading raises `StandFileError` when the file is not the JSON this
     class writes; it is never reset silently, since it may be the only record
     of an address.
 
@@ -116,7 +111,7 @@ class NamespaceStore:
             NamespaceError: If the name is empty or taken, a required value
                 is missing, or a value is not one the project declared.
         """
-        with _file_lock:
+        with stand_file_lock:
             namespaces, _ = self._read()
             created = Namespace(
                 id=str(uuid4()),
@@ -139,7 +134,7 @@ class NamespaceStore:
             NamespaceError: If the name is empty or taken by another, a
                 required value is missing, or a value is not declared.
         """
-        with _file_lock:
+        with stand_file_lock:
             namespaces, current_id = self._read()
             self._require(namespace_id, namespaces)
             others = [item for item in namespaces if item.id != namespace_id]
@@ -162,7 +157,7 @@ class NamespaceStore:
         Raises:
             NamespaceNotFoundError: If no namespace has the id.
         """
-        with _file_lock:
+        with stand_file_lock:
             namespaces, current_id = self._read()
             self._require(namespace_id, namespaces)
             left = tuple(item for item in namespaces if item.id != namespace_id)
@@ -176,7 +171,7 @@ class NamespaceStore:
         Raises:
             NamespaceNotFoundError: If no namespace has the id.
         """
-        with _file_lock:
+        with stand_file_lock:
             namespaces, _ = self._read()
             selected = self._require(namespace_id, namespaces)
             self._write(namespaces, namespace_id)
@@ -219,16 +214,9 @@ class NamespaceStore:
         return checked
 
     def _read(self) -> tuple[tuple[Namespace, ...], str | None]:
-        with _file_lock:
-            if not self._path.exists():
-                return (), None
-            try:
-                content = json.loads(self._path.read_text(encoding="utf-8"))
-            # ValueError covers both text that is not JSON and bytes that are
-            # not UTF-8.
-            except (OSError, ValueError) as error:
-                msg = f"{self._path}: cannot be read: {error}"
-                raise NamespaceFileError(msg) from error
+        content = read_json(self._path)
+        if content is None:
+            return (), None
         try:
             namespaces = tuple(
                 Namespace(
@@ -244,26 +232,20 @@ class NamespaceStore:
             current_id = content.get("current_id")
         except (KeyError, TypeError, AttributeError) as error:
             msg = f"{self._path}: not a list of namespaces ({error!r})"
-            raise NamespaceFileError(msg) from error
+            raise StandFileError(msg) from error
         if current_id is not None and not isinstance(current_id, str):
             msg = f"{self._path}: current_id is not an id"
-            raise NamespaceFileError(msg)
+            raise StandFileError(msg)
         return namespaces, current_id
 
     def _write(self, namespaces: Sequence[Namespace], current_id: str | None) -> None:
-        content = {
-            "current_id": current_id,
-            "namespaces": [asdict(item) for item in namespaces],
-        }
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        # Written beside the file then moved over it, so a crash mid-write
-        # cannot leave half a file where the namespaces were.
-        draft = self._path.with_suffix(".tmp")
-        draft.write_text(
-            json.dumps(content, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
+        write_json(
+            self._path,
+            {
+                "current_id": current_id,
+                "namespaces": [asdict(item) for item in namespaces],
+            },
         )
-        draft.replace(self._path)
 
 
 def _text(value: object) -> str:
