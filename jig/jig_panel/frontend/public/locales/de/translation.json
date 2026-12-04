@@ -220,7 +220,12 @@
     "save": "Speichern",
     "delete": "Löschen",
     "deleteQuestion": "Diesen Namensraum löschen?",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "loadingChoices": "Auswahl wird geladen…",
+    "retry": "Erneut versuchen",
+    "choicesNeed": "Zuerst {{fields}} ausfüllen",
+    "choose": "Auswählen…",
+    "noChoice": "Keine"
   },
   "runOption": {
     "changeFailed": "{{option}} konnte nicht geändert werden"

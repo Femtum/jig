@@ -220,7 +220,12 @@
     "save": "Uložit",
     "delete": "Smazat",
     "deleteQuestion": "Smazat tento jmenný prostor?",
-    "cancel": "Zrušit"
+    "cancel": "Zrušit",
+    "loadingChoices": "Načítání možností…",
+    "retry": "Zkusit znovu",
+    "choicesNeed": "Nejprve vyplňte {{fields}}",
+    "choose": "Vyberte…",
+    "noChoice": "Žádná"
   },
   "runOption": {
     "changeFailed": "{{option}} se nepodařilo změnit"

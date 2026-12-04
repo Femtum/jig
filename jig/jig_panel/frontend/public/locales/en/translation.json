@@ -220,7 +220,12 @@
     "save": "Save",
     "delete": "Delete",
     "deleteQuestion": "Delete this namespace?",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "loadingChoices": "Loading the choices…",
+    "retry": "Retry",
+    "choicesNeed": "Fill in {{fields}} first",
+    "choose": "Choose…",
+    "noChoice": "None"
   },
   "runOption": {
     "changeFailed": "Could not change {{option}}"

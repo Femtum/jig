@@ -11,6 +11,16 @@ export interface NamespaceField {
   required: boolean;
   placeholder: string;
   hint: string;
+  /** The module of the project that lists the choices; empty for a typed value. */
+  options_module: string;
+  /** The other values the choices depend on. */
+  options_depend_on: string[];
+}
+
+/** One choice of a namespace value: what is stored, and what is shown. */
+export interface NamespaceFieldOption {
+  value: string;
+  label: string;
 }
 
 /** A named set of values, handed to each run started while it is current. */
@@ -56,6 +66,27 @@ const NAMESPACES_URL = "/api/namespaces";
  */
 export const currentNamespace = (state: NamespacesState): Namespace | undefined =>
   state.namespaces.find((namespace) => namespace.id === state.current_id);
+
+/**
+ * Whether a value is picked from a list the project gives, rather than typed.
+ *
+ * A server older than this panel does not say; its values are typed.
+ *
+ * @param {NamespaceField} field - The value.
+ * @returns {boolean} True for a choice.
+ */
+export const isChoice = (field: NamespaceField): boolean => Boolean(field.options_module);
+
+/**
+ * The values the choices of a field depend on that are still empty.
+ * @param {NamespaceField} field - The choice.
+ * @param {Record<string, string>} values - The values typed so far.
+ * @returns {string[]} Their names, in the order the field declares them.
+ */
+export const missingDependencies = (
+  field: NamespaceField,
+  values: Record<string, string>,
+): string[] => field.options_depend_on.filter((name) => !(values[name] ?? "").trim());
 
 /**
  * The fields grouped under their section, sections in order of first appearance.
@@ -113,3 +144,21 @@ export const deleteNamespace = (id: string): Promise<NamespacesState> =>
 
 export const selectNamespace = (id: string): Promise<NamespacesState> =>
   request(`${NAMESPACES_URL}/${encodeURIComponent(id)}/select`, { method: "POST" });
+
+/**
+ * The choices of a value, as the test project lists them for the values typed so far.
+ * @param {string} fieldName - The name of the value.
+ * @param {Record<string, string>} values - The values typed so far.
+ * @returns {Promise<NamespaceFieldOption[]>} The choices, in the project's order.
+ * @throws {Error} With the project's reason when it cannot list them.
+ */
+export const fetchFieldOptions = async (
+  fieldName: string,
+  values: Record<string, string>,
+): Promise<NamespaceFieldOption[]> => {
+  const answer = await requestJson<{ options: NamespaceFieldOption[] }>(
+    `${NAMESPACES_URL}/fields/${encodeURIComponent(fieldName)}/options`,
+    withJsonBody("POST", { values }),
+  );
+  return answer.options;
+};

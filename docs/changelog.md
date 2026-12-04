@@ -9,7 +9,9 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
   prints the choices, given the values typed so far (`options_depend_on`).
   Jig runs it as it runs the tests and the panel shows a list instead of an
   input. Until now every value of a namespace was typed by hand.
-  `POST /api/namespaces/fields/{name}/options` asks for the list.
+  `POST /api/namespaces/fields/{name}/options` asks for the list. The form
+  asks again when a value the choices depend on changes, and shows the
+  project's reason when it cannot list them.
 * Add **run options**: a test project declares in `jig.toml`
   (`[[run_options]]`) choices the operator makes in the panel, for instance
   where the results of a run are kept. The choice is kept on the stand, in

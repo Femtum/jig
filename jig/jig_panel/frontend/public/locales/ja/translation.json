@@ -220,7 +220,12 @@
     "save": "保存",
     "delete": "削除",
     "deleteQuestion": "この名前空間を削除しますか？",
-    "cancel": "キャンセル"
+    "cancel": "キャンセル",
+    "loadingChoices": "選択肢を読み込み中…",
+    "retry": "再試行",
+    "choicesNeed": "先に{{fields}}を入力してください",
+    "choose": "選択…",
+    "noChoice": "なし"
   },
   "runOption": {
     "changeFailed": "{{option}}を変更できませんでした"
