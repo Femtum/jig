@@ -4,6 +4,12 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
 
 ## Unreleased
 
+* A namespace value can be a **choice listed by the test project**:
+  `options_module` in `[[namespaces.fields]]` names a Python module that
+  prints the choices, given the values typed so far (`options_depend_on`).
+  Jig runs it as it runs the tests and the panel shows a list instead of an
+  input. Until now every value of a namespace was typed by hand.
+  `POST /api/namespaces/fields/{name}/options` asks for the list.
 * Add **run options**: a test project declares in `jig.toml`
   (`[[run_options]]`) choices the operator makes in the panel, for instance
   where the results of a run are kept. The choice is kept on the stand, in

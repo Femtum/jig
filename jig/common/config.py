@@ -140,6 +140,8 @@ class TestConfigs(BaseModel):
 RESERVED_NAMESPACE_FIELD_NAMES = frozenset({"id", "name"})
 # What a run receives as `namespace.<key>` or `option.<key>=<value>`.
 _START_ARG_KEY = re.compile(r"^[a-z][a-z0-9_]*$")
+# What `python -m` takes: nothing that could be read as another argument.
+_MODULE_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")
 
 
 class NamespaceFieldConfig(BaseModel):
@@ -153,6 +155,8 @@ class NamespaceFieldConfig(BaseModel):
     required: bool = True
     placeholder: str = ""
     hint: str = ""
+    options_module: str = ""
+    options_depend_on: list[str] = []
 
     @field_validator("name")
     @classmethod
@@ -167,6 +171,27 @@ class NamespaceFieldConfig(BaseModel):
             msg = f"A namespace field cannot be named {name!r}: every namespace has one"
             raise ValueError(msg)
         return name
+
+    @field_validator("options_module")
+    @classmethod
+    def _options_module_is_a_module(cls, options_module: str) -> str:
+        if options_module and not _MODULE_NAME.fullmatch(options_module):
+            msg = (
+                f"options_module must be a Python module as `python -m` takes "
+                f"it, such as my_project.choices; got {options_module!r}"
+            )
+            raise ValueError(msg)
+        return options_module
+
+    @model_validator(mode="after")
+    def _only_a_choice_depends_on_values(self) -> NamespaceFieldConfig:
+        if self.options_depend_on and not self.options_module:
+            msg = (
+                f"Namespace field {self.name!r} has options_depend_on but no "
+                f"options_module to list its choices"
+            )
+            raise ValueError(msg)
+        return self
 
 
 class NamespacesConfig(BaseModel):
@@ -187,7 +212,42 @@ class NamespacesConfig(BaseModel):
         if len(names) != len(set(names)):
             msg = "Two namespace fields share a name"
             raise ValueError(msg)
+        for namespace_field in fields:
+            for dependency in namespace_field.options_depend_on:
+                if dependency == namespace_field.name or dependency not in names:
+                    msg = (
+                        f"The choices of namespace field {namespace_field.name!r} "
+                        f"depend on {dependency!r}, which is not another field"
+                    )
+                    raise ValueError(msg)
+        _refuse_dependency_cycles(fields)
         return fields
+
+
+def _refuse_dependency_cycles(fields: list[NamespaceFieldConfig]) -> None:
+    """Refuse choices that wait for each other: neither list could ever be asked for."""
+    dependencies = {
+        namespace_field.name: namespace_field.options_depend_on
+        for namespace_field in fields
+    }
+
+    def reaches(start: str, name: str, seen: frozenset[str]) -> bool:
+        return any(
+            dependency == start
+            or (
+                dependency not in seen
+                and reaches(start, dependency, seen | {dependency})
+            )
+            for dependency in dependencies[name]
+        )
+
+    for name in dependencies:
+        if reaches(name, name, frozenset({name})):
+            msg = (
+                f"The choices of namespace field {name!r} depend, through other "
+                f"fields, on {name!r} itself"
+            )
+            raise ValueError(msg)
 
 
 class RunOptionChoiceConfig(BaseModel):

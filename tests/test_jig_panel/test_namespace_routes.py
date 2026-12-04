@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING
 
 import pytest
@@ -11,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from jig.common.config import NamespaceFieldConfig, NamespacesConfig
 from jig.jig_panel.namespaces import routes
+from jig.jig_panel.namespaces.field_options import ModuleRun
 from jig.jig_panel.namespaces.namespace_store import NamespaceStore
 
 if TYPE_CHECKING:
@@ -23,6 +25,8 @@ HOST_FIELD = {
     "required": True,
     "placeholder": "",
     "hint": "",
+    "options_module": "",
+    "options_depend_on": [],
 }
 
 
@@ -207,3 +211,83 @@ def test_given_a_project_without_namespaces_when_one_is_created_then_it_is_refus
 
     assert response.status_code == 404
     assert response.json() == {"detail": "Namespaces are not enabled"}
+
+
+@pytest.fixture
+def choices_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    """A panel whose project lists the choices of `tenant`, and fails for `broken`."""
+    config = NamespacesConfig(
+        enabled=True,
+        fields=[
+            NamespaceFieldConfig(name="host", label="Host"),
+            NamespaceFieldConfig(
+                name="tenant",
+                label="Tenant",
+                options_module="my_project.tenants",
+                options_depend_on=["host"],
+            ),
+            NamespaceFieldConfig(
+                name="broken",
+                label="Broken",
+                options_module="my_project.broken",
+            ),
+        ],
+    )
+
+    def run_module(module: str, request: str) -> ModuleRun:
+        if module == "my_project.broken":
+            return ModuleRun(exit_status=1, output="", errors="No station answers\n")
+        host = json.loads(request)["values"]["host"]
+        return ModuleRun(
+            exit_status=0,
+            output=json.dumps({"options": [{"value": "0f3c", "label": f"At {host}"}]}),
+            errors="",
+        )
+
+    monkeypatch.setattr(routes, "namespaces_config", lambda: config)
+    monkeypatch.setattr(routes, "module_runner", lambda: run_module)
+    app = FastAPI()
+    app.include_router(routes.router)
+    return TestClient(app)
+
+
+def test_given_a_value_with_choices_when_they_are_asked_then_the_project_lists_them(
+    choices_client: TestClient,
+):
+    body = {"values": {"host": "192.0.2.43"}}
+
+    response = choices_client.post("/api/namespaces/fields/tenant/options", json=body)
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "options": [{"value": "0f3c", "label": "At 192.0.2.43"}],
+    }
+
+
+def test_given_a_project_that_cannot_list_them_when_asked_then_its_reason_is_given(
+    choices_client: TestClient,
+):
+    body = {"values": {"host": "192.0.2.43"}}
+
+    response = choices_client.post("/api/namespaces/fields/broken/options", json=body)
+
+    assert response.status_code == 502
+    assert response.json() == {"detail": "No station answers"}
+
+
+@pytest.mark.parametrize("field_name", ["host", "unknown"])
+def test_given_a_value_without_choices_when_they_are_asked_then_not_found(
+    choices_client: TestClient,
+    field_name: str,
+):
+    body = {"values": {"host": "192.0.2.43"}}
+
+    response = choices_client.post(
+        f"/api/namespaces/fields/{field_name}/options",
+        json=body,
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {
+        "detail": f"No namespace value named {field_name!r} has a list of choices",
+    }
