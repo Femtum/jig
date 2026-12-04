@@ -58,6 +58,7 @@ import ReloadAlert from "./restart_alert/RestartAlert";
 import PlaySound from "./jig_test_view/PlaySound";
 import TestConfigOverlay from "./jig_test_view/TestConfigOverlay";
 import { NamespaceSwitcher } from "./panel/NamespaceSwitcher";
+import { RunOptions } from "./panel/RunOptions";
 import TestCompletionModalResult from "./jig_test_view/TestCompletionModalResult";
 import StorageStatusMenu from "./storage/StorageStatusMenu";
 
@@ -842,7 +843,7 @@ function App({ syncDocumentId }: { syncDocumentId: string }): JSX.Element {
         {/* Header with navigation and status information */}
         <header
           id="panel-header"
-          className="fixed inset-x-0 top-0 z-20 flex h-[50px] items-center gap-2 border-b bg-card px-4 shadow-sm"
+          className="fixed inset-x-0 top-0 z-20 flex h-[50px] items-center gap-2 overflow-x-auto border-b bg-card px-4 shadow-sm [scrollbar-width:none] [&>*]:shrink-0"
         >
           <Link
             to="/"
@@ -854,6 +855,7 @@ function App({ syncDocumentId }: { syncDocumentId: string }): JSX.Element {
           </Link>
 
           <NamespaceSwitcher isDisabled={isTestRunning} />
+          <RunOptions isDisabled={isTestRunning} />
 
           {wide && <Separator orientation="vertical" className="mx-1 h-6" />}
 

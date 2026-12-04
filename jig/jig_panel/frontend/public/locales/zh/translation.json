@@ -221,5 +221,8 @@
     "delete": "删除",
     "deleteQuestion": "删除此命名空间？",
     "cancel": "取消"
+  },
+  "runOption": {
+    "changeFailed": "无法更改{{option}}"
   }
 }

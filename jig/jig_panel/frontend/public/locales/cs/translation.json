@@ -221,5 +221,8 @@
     "delete": "Smazat",
     "deleteQuestion": "Smazat tento jmenný prostor?",
     "cancel": "Zrušit"
+  },
+  "runOption": {
+    "changeFailed": "{{option}} se nepodařilo změnit"
   }
 }

@@ -221,5 +221,8 @@
     "delete": "Supprimer",
     "deleteQuestion": "Supprimer cet espace de noms ?",
     "cancel": "Annuler"
+  },
+  "runOption": {
+    "changeFailed": "Impossible de changer {{option}}"
   }
 }
