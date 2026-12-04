@@ -220,7 +220,12 @@
     "save": "Guardar",
     "delete": "Eliminar",
     "deleteQuestion": "¿Eliminar este espacio de nombres?",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "loadingChoices": "Cargando las opciones…",
+    "retry": "Reintentar",
+    "choicesNeed": "Rellene primero {{fields}}",
+    "choose": "Elegir…",
+    "noChoice": "Ninguna"
   },
   "runOption": {
     "changeFailed": "No se pudo cambiar {{option}}"

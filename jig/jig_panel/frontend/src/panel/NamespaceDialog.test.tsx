@@ -38,8 +38,8 @@ afterEach(() => {
 describe("NamespaceDialog", () => {
   it("asks a new namespace its name, then each value under its section", () => {
     const fields = [
-      { name: "host", label: "Instrument API Host", section: "Connection", required: true, placeholder: "", hint: "Host or host:port" },
-      { name: "note", label: "Note", section: "", required: false, placeholder: "", hint: "" },
+      { name: "host", label: "Instrument API Host", section: "Connection", required: true, placeholder: "", hint: "Host or host:port", options_module: "", options_depend_on: [] },
+      { name: "note", label: "Note", section: "", required: false, placeholder: "", hint: "", options_module: "", options_depend_on: [] },
     ];
     const onSave = vi.fn().mockResolvedValue(undefined);
     const onDelete = vi.fn().mockResolvedValue(undefined);
@@ -71,7 +71,7 @@ describe("NamespaceDialog", () => {
 
   it("saves what was typed, then closes", async () => {
     const fields = [
-      { name: "host", label: "Instrument API Host", section: "Connection", required: true, placeholder: "", hint: "" },
+      { name: "host", label: "Instrument API Host", section: "Connection", required: true, placeholder: "", hint: "", options_module: "", options_depend_on: [] },
     ];
     const onSave = vi.fn().mockResolvedValue(undefined);
     const onDelete = vi.fn().mockResolvedValue(undefined);
@@ -101,7 +101,7 @@ describe("NamespaceDialog", () => {
 
   it("opens an existing namespace on its values, with its id", () => {
     const fields = [
-      { name: "host", label: "Instrument API Host", section: "Connection", required: true, placeholder: "", hint: "" },
+      { name: "host", label: "Instrument API Host", section: "Connection", required: true, placeholder: "", hint: "", options_module: "", options_depend_on: [] },
     ];
     const namespace = {
       id: "4baef84a-bd00-4a97-b42e-9e8bf15c8836",
@@ -134,7 +134,7 @@ describe("NamespaceDialog", () => {
 
   it("stays open and says why when the save is refused", async () => {
     const fields = [
-      { name: "host", label: "Instrument API Host", section: "Connection", required: true, placeholder: "", hint: "" },
+      { name: "host", label: "Instrument API Host", section: "Connection", required: true, placeholder: "", hint: "", options_module: "", options_depend_on: [] },
     ];
     const onSave = vi.fn().mockRejectedValue(new Error("Instrument API Host is required"));
     const onDelete = vi.fn().mockResolvedValue(undefined);
@@ -161,7 +161,7 @@ describe("NamespaceDialog", () => {
 
   it("deletes only once the question is answered", async () => {
     const fields = [
-      { name: "host", label: "Instrument API Host", section: "Connection", required: true, placeholder: "", hint: "" },
+      { name: "host", label: "Instrument API Host", section: "Connection", required: true, placeholder: "", hint: "", options_module: "", options_depend_on: [] },
     ];
     const namespace = {
       id: "4baef84a-bd00-4a97-b42e-9e8bf15c8836",
@@ -197,7 +197,7 @@ describe("NamespaceDialog", () => {
 
   it("keeps the namespace when the question is cancelled", async () => {
     const fields = [
-      { name: "host", label: "Instrument API Host", section: "Connection", required: true, placeholder: "", hint: "" },
+      { name: "host", label: "Instrument API Host", section: "Connection", required: true, placeholder: "", hint: "", options_module: "", options_depend_on: [] },
     ];
     const namespace = {
       id: "4baef84a-bd00-4a97-b42e-9e8bf15c8836",
@@ -232,9 +232,9 @@ describe("NamespaceDialog", () => {
 describe("fieldSections", () => {
   it("groups fields under their section, in order of first appearance", () => {
     const fields = [
-      { name: "host", label: "Host", section: "Connection", required: true, placeholder: "", hint: "" },
-      { name: "note", label: "Note", section: "", required: false, placeholder: "", hint: "" },
-      { name: "port", label: "Port", section: "Connection", required: false, placeholder: "", hint: "" },
+      { name: "host", label: "Host", section: "Connection", required: true, placeholder: "", hint: "", options_module: "", options_depend_on: [] },
+      { name: "note", label: "Note", section: "", required: false, placeholder: "", hint: "", options_module: "", options_depend_on: [] },
+      { name: "port", label: "Port", section: "Connection", required: false, placeholder: "", hint: "", options_module: "", options_depend_on: [] },
     ];
 
     const sections = fieldSections(fields);

@@ -220,7 +220,12 @@
     "save": "Сохранить",
     "delete": "Удалить",
     "deleteQuestion": "Удалить это пространство имён?",
-    "cancel": "Отмена"
+    "cancel": "Отмена",
+    "loadingChoices": "Загрузка вариантов…",
+    "retry": "Повторить",
+    "choicesNeed": "Сначала заполните {{fields}}",
+    "choose": "Выберите…",
+    "noChoice": "Нет"
   },
   "runOption": {
     "changeFailed": "Не удалось изменить {{option}}"

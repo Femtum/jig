@@ -155,6 +155,26 @@ The form asks for the name, then for each declared value, under the heading
 of its section. A required value left empty and a name already taken are
 refused, with the reason under the fields.
 
+A value the project declared as a
+[choice](./jig_config.md#choices-listed-by-the-project) is a list instead of
+an input. The project gives the choices, and they may depend on values above:
+
+- the list is asked for when the form opens, and again half a second after a
+  value it depends on stops changing, so the project is never asked about a
+  value half typed; until those values are filled in the list is locked and
+  says which are missing;
+- when the project cannot give the list, its reason is shown under it with a
+  **Retry** link, which asks at once;
+- a value saved earlier that is not in the list is kept and shown as it is
+  stored, since the project may only be unable to list it right now. It is
+  dropped only when the list does not hold it and the values above are no
+  longer the ones the form opened on;
+- **Save** waits while a value above has changed and the list has not yet
+  answered about it: the choice shown was made for other values, and saving
+  the two together would store a choice the new values may not have;
+- a value that is not required has a first entry that leaves it empty, named
+  by the field's `placeholder`.
+
 Every run started while a namespace is current receives it as start
 arguments, read in a test with the
 [`jig_start_args`](./pytest_jig.md#jig_start_args) fixture:
