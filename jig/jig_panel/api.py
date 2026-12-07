@@ -20,13 +20,17 @@ from jig.common.config import ConfigManager, StorageType
 from jig.jig_panel.capture import router as capture_router
 from jig.jig_panel.dialog_answer import decode_dialog_answer
 from jig.jig_panel.json_rows import RowScope, read_rows
-from jig.jig_panel.namespaces.namespace_store import NamespaceFileError
 from jig.jig_panel.namespaces.routes import (
     current_namespace_start_args,
     router as namespaces_router,
 )
 from jig.jig_panel.photos import router as photos_router
 from jig.jig_panel.run_export.routes import router as run_export_router
+from jig.jig_panel.run_options.routes import (
+    current_run_option_start_args,
+    router as run_options_router,
+)
+from jig.jig_panel.stand_file import StandFileError
 from jig.jig_panel.static_files import SpaStaticFiles
 from jig.jig_panel.storage_status import build_storage_status
 from jig.pytest_jig.pytest_wrapper import PyTestWrapper
@@ -67,11 +71,12 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.include_router(photos_router)
 app.include_router(run_export_router)
 app.include_router(namespaces_router)
+app.include_router(run_options_router)
 
 
-@app.exception_handler(NamespaceFileError)
-def namespace_file_unusable(_request: Request, exc: NamespaceFileError) -> JSONResponse:
-    """Say why the namespaces cannot be read, rather than a bare server error."""
+@app.exception_handler(StandFileError)
+def stand_file_unusable(_request: Request, exc: StandFileError) -> JSONResponse:
+    """Say which file of the stand cannot be read, rather than a bare server error."""
     return JSONResponse(status_code=500, content={"detail": str(exc)})
 
 
@@ -181,10 +186,11 @@ def start_pytest(
     if app.state.manual_collect_mode:
         return {"status": Status.BUSY, "message": "Manual collect mode is active"}
 
-    # The current namespace comes first, so an argument given at the start
-    # of this run wins over the namespace's value of the same name.
+    # What the panel holds comes first, so an argument given at the start of
+    # this run wins over a namespace value or a run option of the same name.
     args_dict = {
         **current_namespace_start_args(),
+        **current_run_option_start_args(),
         **dict(arg.split("=", 1) for arg in args or [] if "=" in arg),
     }
 

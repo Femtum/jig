@@ -4,6 +4,14 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
 
 ## Unreleased
 
+* Add **run options**: a test project declares in `jig.toml`
+  (`[[run_options]]`) choices the operator makes in the panel, for instance
+  where the results of a run are kept. The choice is kept on the stand, in
+  `<storage_path>/run_options.json`, so every device showing the panel sees
+  the same one, and is handed to each run as the start argument
+  `option.<name>`. Until now a test could only receive such a choice through
+  a dialog at each run, or a start argument typed on the command line.
+  `GET /api/run-options` lists them, `PUT /api/run-options/{name}` picks one.
 * Add the **form** dialog widget: `FormWidget` shows several fields in one
   dialog, each prefilled with its default, and `run_dialog_box` returns one
   dictionary with every value converted by its field. Fields are

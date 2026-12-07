@@ -13,11 +13,11 @@ from jig.common.config import NamespaceFieldConfig, NamespacesConfig
 from jig.jig_panel.namespaces.namespace_store import (
     Namespace,
     NamespaceError,
-    NamespaceFileError,
     NamespaceNotFoundError,
     NamespaceStore,
     NamespacesSnapshot,
 )
+from jig.jig_panel.stand_file import StandFileError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -289,7 +289,7 @@ def test_given_a_file_the_store_did_not_write_when_read_then_it_is_refused_not_r
     path.write_text(content, encoding="utf-8")
     fields = [NamespaceFieldConfig(name="host", label="Host")]
 
-    with pytest.raises(NamespaceFileError, match=rf"namespaces\.json: {message}"):
+    with pytest.raises(StandFileError, match=rf"namespaces\.json: {message}"):
         NamespaceStore(path, fields).namespaces()
 
     assert path.read_text(encoding="utf-8") == content
@@ -303,7 +303,7 @@ def test_given_a_file_that_is_not_utf8_when_read_then_it_is_refused_not_reset(
     path.write_bytes(content)
     fields = [NamespaceFieldConfig(name="host", label="Host")]
 
-    with pytest.raises(NamespaceFileError, match=r"namespaces\.json: cannot be read"):
+    with pytest.raises(StandFileError, match=r"namespaces\.json: cannot be read"):
         NamespaceStore(path, fields).namespaces()
 
     assert path.read_bytes() == content

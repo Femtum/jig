@@ -13,7 +13,7 @@ from jig.jig_panel.namespaces.namespace_store import (
     NamespaceNotFoundError,
     NamespaceStore,
 )
-from jig.pytest_jig.utils import photo_store
+from jig.jig_panel.stand_file import stand_storage_directory
 
 router = APIRouter()
 
@@ -34,9 +34,8 @@ def namespaces_config() -> NamespacesConfig:
 
 def namespace_store() -> NamespaceStore:
     """The namespaces of this stand: `<storage_path>/namespaces.json`."""
-    storage_path = photo_store.photo_directory().parents[1]
     return NamespaceStore(
-        storage_path / NAMESPACES_FILE_NAME,
+        stand_storage_directory() / NAMESPACES_FILE_NAME,
         namespaces_config().fields,
     )
 
