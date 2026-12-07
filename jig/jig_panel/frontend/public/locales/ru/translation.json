@@ -152,7 +152,9 @@
     "viewDetails": "Подробнее",
     "selected": "Выбрано",
     "unknownRun": "Безымянный запуск",
-    "showMore": "Показать ещё"
+    "showMore": "Показать ещё",
+    "exportReport": "Отчёт PDF",
+    "exportData": "Данные (.zip)"
   },
   "testSuite": {
     "nameColumn": "Название",

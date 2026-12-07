@@ -152,7 +152,9 @@
     "viewDetails": "Zobrazit detail",
     "selected": "Vybráno",
     "unknownRun": "Nepojmenované spuštění",
-    "showMore": "Zobrazit více"
+    "showMore": "Zobrazit více",
+    "exportReport": "Zpráva PDF",
+    "exportData": "Data (.zip)"
   },
   "testSuite": {
     "nameColumn": "Název",

@@ -152,7 +152,9 @@
     "viewDetails": "詳細を見る",
     "selected": "選択済み",
     "unknownRun": "名前なし実行",
-    "showMore": "さらに表示"
+    "showMore": "さらに表示",
+    "exportReport": "PDFレポート",
+    "exportData": "データ (.zip)"
   },
   "testSuite": {
     "nameColumn": "名前",

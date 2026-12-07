@@ -85,6 +85,55 @@ using the same row chrome (chevron, icon, status, label, Run). Expanding a
 module still shows case details, charts, and operator dialogs. End-of-run
 PASS / FAIL / STOP is a compact dialog, not a full-screen overlay.
 
+### Exporting a run
+
+Under **Results**, the page of a finished run has two downloads, each named
+after the run and the time it started:
+
+- **PDF report** (`GET /api/runs/<id>/report.pdf`): the run's identity and
+  verdict, a summary of every case, then each case with why it failed, what
+  the operator was told, its measurements against their limits, its chart and
+  its photos.
+- **Data (.zip)** (`GET /api/runs/<id>/export.zip`): the same run as files,
+  one folder per module and per case, numbered in run order.
+
+```text
+<run name>_<start>/
+    report.pdf                the PDF report
+    run.json                  the run as stored
+    summary.csv               one line per case
+    measurements.csv          every measurement of the run
+    01_<module>/
+        01_<case>/
+            case.json         the case as stored
+            measurements.csv  when the case measured something
+            chart.csv         when it drew a chart: series, x, y
+            artifact.json     when it attached data
+            photos/01_<id>.jpg
+    missing_files.txt         photos the run names that are no longer stored
+```
+
+`summary.csv` and `measurements.csv` name each case by its folder. The CSV
+files open in a spreadsheet as they are.
+
+What to know:
+
+- Only runs kept in **JSON storage** can be exported, and only once finished.
+  The downloads are not shown for a CouchDB report.
+- The report is built on the server, with no browser, so its charts are drawn
+  again from their data: axes, lines, markers and a legend, without the
+  panel's hover texts or colour bar. A dash-dot line prints dashed, and a
+  point whose value is not a number (NaN, infinity) is left out. The legend
+  holds six lines at most, then counts the series it does not list.
+- The report is in English whatever the panel's language. It is set in DejaVu
+  Sans, shipped with Jig, which covers Latin, Greek and Cyrillic; a character
+  it lacks, a Chinese or Japanese one for instance, prints as an empty box.
+- Photos are printed upright and shrunk to their size on the page; the
+  archive holds them as they were taken. A HEIC photo is in the archive but
+  cannot be printed in the report.
+- Data a case attached (`set_case_artifact`) is named in the report and
+  written in full to the archive.
+
 ### Operator panel bar
 
 Operator panel bar displays key system status information in a compact tag-based format.
