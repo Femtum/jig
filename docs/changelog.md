@@ -37,6 +37,12 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
   height of its data, the legend sits under the axes in room of its own, and
   a long title wraps to the width. The fullscreen view is framed the same way
   at the size of the dialog.
+* Redraw the test configuration chooser in the look of the rest of the panel:
+  a light dialog with one row per configuration, its description under its
+  name, and the current one marked. It was a dark dialog of fixed-width blue
+  buttons, left from the panel's earlier look, that cut long descriptions.
+  Choosing, switching and the rule that it cannot be dismissed before a
+  configuration is chosen are unchanged.
 * A `module_section` marker argument that is not a string raises `TypeError`
   from `NodeInfo` instead of `ValueError`. The run stops at collection with
   the same message and exit code as before; only code that built a `NodeInfo`
