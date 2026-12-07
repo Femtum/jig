@@ -37,6 +37,11 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
   height of its data, the legend sits under the axes in room of its own, and
   a long title wraps to the width. The fullscreen view is framed the same way
   at the size of the dialog.
+* Title a run by what was run: under a test configuration a run is named
+  "<project> <configuration>", which read as one long heading. The
+  configuration now heads the tests list, with the project in small above
+  it, and the "Stand name" tag is left out when the stand has no name. The
+  words "Jig Operator Panel" beside the logo are dropped from the header.
 * Add **namespaces**: named sets of values, declared by the test project in
   `jig.toml` (`[namespaces]`), created, edited, deleted and picked at the top
   left of the panel, and handed to every run as `namespace.*` start
