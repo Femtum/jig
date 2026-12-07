@@ -330,6 +330,14 @@ entry has:
 - `section`: the heading the input is shown under; optional.
 - `required`: whether an empty value is refused; `true` by default.
 - `placeholder`, `hint`: text shown in the empty input and under it; optional.
+- `options_module`: makes the value a **choice**. It names a Python module of
+  the test project that lists the choices; the panel then shows a list
+  instead of an input. Optional.
+- `options_depend_on`: the names of the other values the choices depend on.
+  The list is asked for once they are all filled in, and again when one of
+  them changes. Optional, and only with `options_module`. Two choices cannot
+  depend on each other, directly or through others: neither list could be
+  asked for.
 
 ```toml
 [namespaces]
@@ -340,6 +348,64 @@ name = "instrument_api_host"
 label = "Instrument API Host"
 section = "Connection"
 ```
+
+##### Choices listed by the project
+
+What the choices of a value are is the project's to say, and often depends on
+what was typed above: the accounts of the server at that address, the ports
+of the instrument. Jig runs the module the way it runs the tests,
+`python -m <options_module>` with the panel's interpreter in the tests
+directory, and reads what it prints.
+
+The module receives one JSON object on its standard input, with the name of
+the value and the values typed so far:
+
+```json
+{"field": "account", "values": {"server_host": "192.0.2.10", "account": ""}}
+```
+
+and prints one on its standard output:
+
+```json
+{"options": [{"value": "0f3c", "label": "Bench 4"}]}
+```
+
+`value` is what the namespace stores and a run receives; `label` is what the
+operator reads. When the module cannot list the choices it exits with a
+status other than 0, and the last line it wrote to its standard error is
+shown under the list. It is given 15 seconds. Both ways the text is UTF-8,
+which Jig asks of the module's interpreter whatever the console's code page.
+
+```toml
+[[namespaces.fields]]
+name = "server_host"
+label = "Server"
+
+[[namespaces.fields]]
+name = "account"
+label = "Account"
+required = false
+placeholder = "Default account"
+options_module = "my_project.accounts"
+options_depend_on = ["server_host"]
+```
+
+```python
+# my_project/accounts.py
+import json
+import sys
+
+request = json.load(sys.stdin)
+try:
+    accounts = list_accounts(request["values"]["server_host"])
+except ConnectionError as error:
+    sys.exit(f"The server does not answer: {error}")
+print(json.dumps({"options": [{"value": a.id, "label": a.name} for a in accounts]}))
+```
+
+The value saved is not checked against the list again: the server may be off
+when the namespace is edited later. It is for the test to refuse a value it
+cannot use.
 
 ### run_options
 
