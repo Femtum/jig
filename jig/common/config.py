@@ -2,6 +2,7 @@
 # GNU General Public License v3.0 (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
 from __future__ import annotations
 
+import re
 from enum import Enum
 from logging import getLogger
 from os import getenv
@@ -10,7 +11,7 @@ from pathlib import Path
 import tomli
 import tomli_w
 from dotenv import load_dotenv
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from jig.common.singleton import SingletonMeta
 
@@ -128,6 +129,59 @@ class TestConfigs(BaseModel):
     available: list[str] = []
 
 
+#: Keys a namespace always has, which no field may take.
+RESERVED_NAMESPACE_FIELD_NAMES = frozenset({"id", "name"})
+_NAMESPACE_FIELD_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+class NamespaceFieldConfig(BaseModel):
+    """A value every namespace holds, as the form of a namespace asks for it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    label: str
+    section: str = ""
+    required: bool = True
+    placeholder: str = ""
+    hint: str = ""
+
+    @field_validator("name")
+    @classmethod
+    def _name_is_a_key(cls, name: str) -> str:
+        if not _NAMESPACE_FIELD_NAME.fullmatch(name):
+            msg = (
+                f"A namespace field name must be lowercase letters, digits and "
+                f"underscores, starting with a letter; got {name!r}"
+            )
+            raise ValueError(msg)
+        if name in RESERVED_NAMESPACE_FIELD_NAMES:
+            msg = f"A namespace field cannot be named {name!r}: every namespace has one"
+            raise ValueError(msg)
+        return name
+
+
+class NamespacesConfig(BaseModel):
+    """Namespaces: named sets of values, picked in the panel, handed to each run."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    fields: list[NamespaceFieldConfig] = []
+
+    @field_validator("fields")
+    @classmethod
+    def _field_names_are_unique(
+        cls,
+        fields: list[NamespaceFieldConfig],
+    ) -> list[NamespaceFieldConfig]:
+        names = [namespace_field.name for namespace_field in fields]
+        if len(names) != len(set(names)):
+            msg = "Two namespace fields share a name"
+            raise ValueError(msg)
+        return fields
+
+
 class JigConfig(BaseModel, extra="allow"):
     """Jig configuration."""
 
@@ -140,6 +194,7 @@ class JigConfig(BaseModel, extra="allow"):
     stand_cloud: StandCloudConfig = StandCloudConfig()
     current_test_config: str = ""
     test_configs: list[TestConfig] = []
+    namespaces: NamespacesConfig = NamespacesConfig()
 
     def model_post_init(self, __context) -> None:  # noqa: ANN001,PYI063
         """Get database document name."""
