@@ -847,14 +847,10 @@ function App({ syncDocumentId }: { syncDocumentId: string }): JSX.Element {
           <Link
             to="/"
             id="main-heading"
-            className="flex items-center gap-2 text-inherit no-underline"
+            aria-label={t("app.title")}
+            className="flex items-center text-inherit no-underline"
           >
             <div className="logo-smol" />
-            {wide && (
-              <span className="font-semibold">
-                {ultrawide ? t("app.title") : "Jig"}
-              </span>
-            )}
           </Link>
 
           <NamespaceSwitcher isDisabled={isTestRunning} />
