@@ -42,6 +42,8 @@ const HOST_FIELD = {
   required: true,
   placeholder: "",
   hint: "",
+  options_module: "",
+  options_depend_on: [],
 };
 
 /** A server that answers each request with the next state, and keeps the requests. */

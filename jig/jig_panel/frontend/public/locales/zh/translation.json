@@ -220,7 +220,12 @@
     "save": "保存",
     "delete": "删除",
     "deleteQuestion": "删除此命名空间？",
-    "cancel": "取消"
+    "cancel": "取消",
+    "loadingChoices": "正在加载选项…",
+    "retry": "重试",
+    "choicesNeed": "请先填写{{fields}}",
+    "choose": "请选择…",
+    "noChoice": "无"
   },
   "runOption": {
     "changeFailed": "无法更改{{option}}"
