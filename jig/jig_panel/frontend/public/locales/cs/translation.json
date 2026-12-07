@@ -208,5 +208,18 @@
     "hide": "Skrýt panel",
     "showSteps": "Zobrazit {{count}} kroků",
     "hideSteps": "Skrýt kroky"
+  },
+  "namespace": {
+    "new": "Nový jmenný prostor",
+    "edit": "Upravit jmenný prostor",
+    "switch": "Přepnout jmenný prostor",
+    "description": "Jmenný prostor obsahuje nastavení, se kterými se spouštějí běhy. Vyberte jej podle názvu.",
+    "general": "Obecné",
+    "name": "Název",
+    "settings": "Nastavení",
+    "save": "Uložit",
+    "delete": "Smazat",
+    "deleteQuestion": "Smazat tento jmenný prostor?",
+    "cancel": "Zrušit"
   }
 }

@@ -208,5 +208,18 @@
     "hide": "隐藏面板",
     "showSteps": "显示 {{count}} 个步骤",
     "hideSteps": "隐藏步骤"
+  },
+  "namespace": {
+    "new": "新建命名空间",
+    "edit": "编辑命名空间",
+    "switch": "切换命名空间",
+    "description": "命名空间保存启动运行时使用的设置。按名称选择。",
+    "general": "常规",
+    "name": "名称",
+    "settings": "设置",
+    "save": "保存",
+    "delete": "删除",
+    "deleteQuestion": "删除此命名空间？",
+    "cancel": "取消"
   }
 }

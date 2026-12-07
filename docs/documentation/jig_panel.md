@@ -134,6 +134,46 @@ What to know:
 - Data a case attached (`set_case_artifact`) is named in the report and
   written in full to the archive.
 
+### Namespaces
+
+A **namespace** is a named set of values a run is started with: the address
+of the machine under test, for instance. The test project declares which
+values a namespace holds, in [`jig.toml`](./jig_config.md#namespaces); the
+operator creates namespaces in the panel and picks one.
+
+At the top left of the panel, beside the logo:
+
+- the name of the **current namespace**;
+- a menu to **switch** to another one, or create a new one;
+- a gear that opens the current one to **edit** it, where it can also be
+  deleted. Its id is shown at the bottom of the form.
+
+The form asks for the name, then for each declared value, under the heading
+of its section. A required value left empty and a name already taken are
+refused, with the reason under the fields.
+
+Every run started while a namespace is current receives it as start
+arguments, read in a test with the
+[`jig_start_args`](./pytest_jig.md#jig_start_args) fixture:
+
+| Start argument | Value |
+| --- | --- |
+| `namespace.id` | the namespace's id |
+| `namespace.name` | its name |
+| `namespace.<value name>` | each declared value |
+
+What to know:
+
+- The switcher is locked while a run is going: the run was handed its
+  namespace when it started.
+- Namespaces are kept in `<storage_path>/namespaces.json`, on the stand and
+  not in the test project, so the addresses they hold never reach the
+  project's repository.
+- A start argument given when a run is started wins over the namespace's
+  value of the same name.
+- With no namespace created yet, a run starts without any `namespace.*`
+  argument; it is for the test to say what it needs.
+
 ### Operator panel bar
 
 Operator panel bar displays key system status information in a compact tag-based format.

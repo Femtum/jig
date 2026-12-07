@@ -208,5 +208,18 @@
     "hide": "Masquer le panneau",
     "showSteps": "Afficher les {{count}} étapes",
     "hideSteps": "Masquer les étapes"
+  },
+  "namespace": {
+    "new": "Nouvel espace de noms",
+    "edit": "Modifier l'espace de noms",
+    "switch": "Changer d'espace de noms",
+    "description": "Un espace de noms contient les réglages avec lesquels les essais sont lancés. Choisissez-le par son nom.",
+    "general": "Général",
+    "name": "Nom",
+    "settings": "Réglages",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "deleteQuestion": "Supprimer cet espace de noms ?",
+    "cancel": "Annuler"
   }
 }

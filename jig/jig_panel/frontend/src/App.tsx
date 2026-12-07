@@ -57,6 +57,7 @@ import TestStatus from "./jig_test_view/TestStatus";
 import ReloadAlert from "./restart_alert/RestartAlert";
 import PlaySound from "./jig_test_view/PlaySound";
 import TestConfigOverlay from "./jig_test_view/TestConfigOverlay";
+import { NamespaceSwitcher } from "./panel/NamespaceSwitcher";
 import TestCompletionModalResult from "./jig_test_view/TestCompletionModalResult";
 import StorageStatusMenu from "./storage/StorageStatusMenu";
 
@@ -855,6 +856,8 @@ function App({ syncDocumentId }: { syncDocumentId: string }): JSX.Element {
               </span>
             )}
           </Link>
+
+          <NamespaceSwitcher isDisabled={isTestRunning} />
 
           {wide && <Separator orientation="vertical" className="mx-1 h-6" />}
 

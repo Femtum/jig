@@ -208,5 +208,18 @@
     "hide": "Hide the panel",
     "showSteps": "Show the {{count}} steps",
     "hideSteps": "Hide the steps"
+  },
+  "namespace": {
+    "new": "New namespace",
+    "edit": "Edit namespace",
+    "switch": "Switch namespace",
+    "description": "A namespace holds the settings runs are started with. Pick it by its name.",
+    "general": "General",
+    "name": "Name",
+    "settings": "Settings",
+    "save": "Save",
+    "delete": "Delete",
+    "deleteQuestion": "Delete this namespace?",
+    "cancel": "Cancel"
   }
 }
