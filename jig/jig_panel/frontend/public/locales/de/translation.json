@@ -221,5 +221,8 @@
     "delete": "Löschen",
     "deleteQuestion": "Diesen Namensraum löschen?",
     "cancel": "Abbrechen"
+  },
+  "runOption": {
+    "changeFailed": "{{option}} konnte nicht geändert werden"
   }
 }

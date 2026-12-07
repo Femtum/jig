@@ -221,5 +221,8 @@
     "delete": "削除",
     "deleteQuestion": "この名前空間を削除しますか？",
     "cancel": "キャンセル"
+  },
+  "runOption": {
+    "changeFailed": "{{option}}を変更できませんでした"
   }
 }
