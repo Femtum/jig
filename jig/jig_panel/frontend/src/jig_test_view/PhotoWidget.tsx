@@ -71,6 +71,12 @@ export function PhotoWidgetComponent(
   // The phone's photos stay listed under the capture token after the operator
   // removes them here, so the poll must be told not to bring them back.
   const removedIds = useRef(new Set<string>());
+  // Read when the poll fires, not closed over: a caller rebuilding `setPhotos`
+  // on every render, as a form does, would restart the poll before it elapses.
+  const pollInputs = useRef({ setPhotos, max: bounds.max });
+  useEffect(() => {
+    pollInputs.current = { setPhotos, max: bounds.max };
+  });
 
   // A phone that scanned the QR code uploads under the capture token; the
   // photos it sends join the dialog as they arrive. On a panel served to
@@ -96,14 +102,14 @@ export function PhotoWidgetComponent(
           if (stopped) {
             return;
           }
-          setPhotos((current) => {
+          pollInputs.current.setPhotos((current) => {
             const added = newCapturedPhotos(
               current,
               removedIds.current,
               body.photos,
               photoUrl,
             );
-            const room = Math.max(bounds.max - current.length, 0);
+            const room = Math.max(pollInputs.current.max - current.length, 0);
             return added.length ? [...current, ...added.slice(0, room)] : current;
           });
         })
@@ -113,7 +119,7 @@ export function PhotoWidgetComponent(
       stopped = true;
       clearInterval(poll);
     };
-  }, [captureToken, bounds.max, setPhotos]);
+  }, [captureToken]);
   // The local files, kept so a failed upload can be retried without retaking it.
   const retryFiles = useRef(new Map<string, File>());
 

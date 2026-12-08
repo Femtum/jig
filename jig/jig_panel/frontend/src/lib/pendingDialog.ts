@@ -15,6 +15,9 @@ export interface PendingDialog {
 
 /**
  * Tells whether a case is waiting for the operator to answer its dialog.
+ *
+ * An open dialog says something, in its text or in its title bar, as
+ * `run_dialog_box` demands; an entry with neither is a case holding no dialog.
  * @param {Case | undefined} testCase - The case to inspect.
  * @returns {boolean} True while the case blocks on operator input.
  */
@@ -22,7 +25,7 @@ function isWaitingForOperator(testCase: Case | undefined): boolean {
   return (
     testCase?.status === "run" &&
     testCase.dialog_box?.visible === true &&
-    Boolean(testCase.dialog_box?.dialog_text)
+    Boolean(testCase.dialog_box.dialog_text || testCase.dialog_box.title_bar)
   );
 }
 

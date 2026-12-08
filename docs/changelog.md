@@ -4,6 +4,13 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
 
 ## Unreleased
 
+* A **form can take photos**: `PhotoField` puts the photo buttons and the
+  phone QR code of `PhotoWidget` among the fields of a `FormWidget`, and
+  `run_dialog_box` returns its stored photos with the other values. Until
+  now a step that asked for ticks and photos took two dialogs, one after the
+  other.
+* `run_dialog_box` takes an empty `dialog_text` when the dialog has a
+  `title_bar`: a step whose title says it all no longer repeats it as text.
 * A namespace value can be a **choice listed by the test project**:
   `options_module` in `[[namespaces.fields]]` names a Python module that
   prints the choices, given the values typed so far (`options_depend_on`).

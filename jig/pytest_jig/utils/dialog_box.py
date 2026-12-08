@@ -14,7 +14,7 @@ from typing import Any, Final
 from uuid import uuid4
 
 from jig.pytest_jig.utils.exception import ImageError, WidgetInfoError
-from jig.pytest_jig.utils.form_fields import FormAnswerError, FormField
+from jig.pytest_jig.utils.form_fields import FormAnswerError, FormField, PhotoField
 from jig.pytest_jig.utils.photo_store import (
     Photo,
     PhotoError,
@@ -288,7 +288,9 @@ class FormWidget(IWidget):
 
     The answer is a dictionary keyed by field name, with each value converted
     by the field that declared it: a float for a `NumberField`, a string for a
-    `TextField` or `ChoiceField`, a bool for a `BooleanField`.
+    `TextField` or `ChoiceField`, a bool for a `BooleanField`, the stored
+    photos for a `PhotoField`. Each photo field gets its own capture token,
+    so a phone can send photos to it while the form is open.
 
     Args:
         fields (Sequence[FormField]): the fields, in the order they are shown.
@@ -307,7 +309,16 @@ class FormWidget(IWidget):
             msg = "FormWidget field names must be unique"
             raise ValueError(msg)
         self.fields: tuple[FormField, ...] = tuple(fields)
-        self.info["fields"] = [form_field.to_dict() for form_field in fields]
+        self.capture_tokens: dict[str, str] = {}
+        self.info["fields"] = []
+        for form_field in fields:
+            described = form_field.to_dict()
+            if isinstance(form_field, PhotoField):
+                token = new_capture_token()
+                open_capture(token)
+                self.capture_tokens[form_field.name] = token
+                described["capture_token"] = token
+            self.info["fields"].append(described)
 
     def convert_data(
         self,
@@ -327,6 +338,8 @@ class FormWidget(IWidget):
                 refuses the value it was given.
         """
         answers = _form_answers(input_data)
+        for token in self.capture_tokens.values():
+            close_capture(token)
         return {
             form_field.name: form_field.convert(answers.get(form_field.name))
             for form_field in self.fields

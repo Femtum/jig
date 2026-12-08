@@ -58,6 +58,40 @@ describe("findPendingDialog", () => {
     });
   });
 
+  test(`given a running case whose dialog says it all in its title,
+ when the pending dialog is looked up,
+ then the dialog is returned`, () => {
+    const pending = findPendingDialog(
+      runStub({
+        test_confirm: caseStub({
+          dialog_box: dialogBox({
+            dialog_text: "",
+            title_bar: "Close the lid",
+          }),
+        }),
+      }),
+    );
+
+    expect(pending).toEqual({
+      moduleId: "prompts/test_1_confirm.py",
+      caseId: "test_confirm",
+      caseName: "test_insert_dut",
+      dialogBox: dialogBox({ dialog_text: "", title_bar: "Close the lid" }),
+    });
+  });
+
+  test(`given a case holding a dialog with neither text nor title,
+ when the pending dialog is looked up,
+ then nothing is pending`, () => {
+    const pending = findPendingDialog(
+      runStub({
+        test_confirm: caseStub({ dialog_box: dialogBox({ dialog_text: "" }) }),
+      }),
+    );
+
+    expect(pending).toBeNull();
+  });
+
   test(`given a dialog the test already closed,
  when the pending dialog is looked up,
  then nothing is pending`, () => {
