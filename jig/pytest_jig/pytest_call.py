@@ -658,10 +658,13 @@ def run_dialog_box(dialog_box_data: DialogBox) -> Any:  # noqa: ANN401
         - Pass/Fail widget: PassFailDialog.
 
     Raises:
-        ValueError: If the 'dialog_text' argument is empty.
+        ValueError: If the 'dialog_text' argument is empty and the dialog has
+            no title_bar either: the operator would see nothing to answer.
     """
-    if not dialog_box_data.dialog_text:
-        msg = "The 'dialog_text' argument cannot be empty."
+    # A dialog whose title says it all needs no text: repeating the title as
+    # text shows the same line twice.
+    if not dialog_box_data.dialog_text and not dialog_box_data.title_bar:
+        msg = "The 'dialog_text' argument cannot be empty without a 'title_bar'."
         raise ValueError(msg)
 
     reporter = RunnerReporter()

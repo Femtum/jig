@@ -49,6 +49,23 @@ function Harness({ captureToken }: { captureToken?: string }) {
   );
 }
 
+/** The widget as a form field holds it: a setter rebuilt on every render. */
+function FormFieldHarness({ captureToken }: { captureToken?: string }) {
+  const [photos, setPhotos] = useState<TakenPhoto[]>([]);
+  return (
+    <I18nextProvider i18n={i18n}>
+      <PhotoWidgetComponent
+        photos={photos}
+        setPhotos={(action) => setPhotos(action)}
+        bounds={{ min: 1, max: 3 }}
+        problem={null}
+        captureToken={captureToken}
+      />
+      <output data-testid="ids">{photos.map((photo) => photo.id).join(",")}</output>
+    </I18nextProvider>
+  );
+}
+
 const serve = (url: string | null, sent: string[]) =>
   vi.fn(async (input: string) => ({
     ok: true,
@@ -107,6 +124,22 @@ describe("PhotoWidgetComponent with a phone", () => {
     });
 
     expect(screen.getByTestId("ids").textContent).toBe("p2");
+  });
+
+  it("keeps taking them when its caller rebuilds the setter mid-poll", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", serve(URL_ON_HOTSPOT, ["p1", "p2"]));
+    const { rerender } = render(<FormFieldHarness captureToken={TOKEN} />);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    rerender(<FormFieldHarness captureToken={TOKEN} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600);
+    });
+
+    expect(screen.getByTestId("ids")).toHaveTextContent("p1,p2");
   });
 
   it("takes the next phone photo once a removed one leaves a place", async () => {

@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest";
 
 import {
   formAnswer,
+  formPhotoProblems,
   initialFormValues,
   isFormFieldList,
   validateFormValues,
@@ -24,7 +25,13 @@ describe("initialFormValues", () => {
         unit: "%",
         required: true,
       },
-      { type: "text", name: "calibration", label: "Id", default: "7", required: true },
+      {
+        type: "text",
+        name: "calibration",
+        label: "Id",
+        default: "7",
+        required: true,
+      },
       {
         type: "choice",
         name: "speed",
@@ -50,7 +57,13 @@ describe("initialFormValues", () => {
     const fields: FormFieldInfo[] = [
       { type: "number", name: "power", label: "Power", required: true },
       { type: "text", name: "note", label: "Note", required: false },
-      { type: "choice", name: "speed", label: "Speed", options: ["slow"], required: true },
+      {
+        type: "choice",
+        name: "speed",
+        label: "Speed",
+        options: ["slow"],
+        required: true,
+      },
       { type: "boolean", name: "verify", label: "Verify" },
     ];
 
@@ -129,7 +142,13 @@ describe("validateFormValues", () => {
  then both are reported`, () => {
     const fields: FormFieldInfo[] = [
       { type: "text", name: "id", label: "Id", required: true },
-      { type: "choice", name: "speed", label: "Speed", options: ["slow"], required: true },
+      {
+        type: "choice",
+        name: "speed",
+        label: "Speed",
+        options: ["slow"],
+        required: true,
+      },
     ];
 
     expect(validateFormValues(fields, { id: "", speed: "" })).toEqual({
@@ -141,7 +160,9 @@ describe("validateFormValues", () => {
   test(`given a switch,
  when validated,
  then it can never be wrong`, () => {
-    const fields: FormFieldInfo[] = [{ type: "boolean", name: "verify", label: "Verify" }];
+    const fields: FormFieldInfo[] = [
+      { type: "boolean", name: "verify", label: "Verify" },
+    ];
 
     expect(validateFormValues(fields, { verify: false })).toEqual({});
   });
@@ -157,7 +178,9 @@ describe("formAnswer", () => {
       { type: "boolean", name: "verify", label: "Verify" },
     ];
 
-    expect(formAnswer(fields, { power: " 25 ", id: " 12 ", verify: true })).toEqual({
+    expect(
+      formAnswer(fields, { power: " 25 ", id: " 12 ", verify: true }),
+    ).toEqual({
       power: "25",
       id: "12",
       verify: true,
@@ -185,5 +208,40 @@ describe("isFormFieldList", () => {
     expect(
       isFormFieldList([{ type: "boolean", name: "verify", label: "Verify" }]),
     ).toBe(true);
+  });
+});
+
+describe("a photo field", () => {
+  const fields: FormFieldInfo[] = [
+    { type: "boolean", name: "nut", label: "Cage nut" },
+    {
+      type: "photo",
+      name: "photos",
+      label: "Rail",
+      min_photos: 1,
+      max_photos: 2,
+    },
+  ];
+  const uploaded = {
+    key: "a",
+    previewUrl: "blob:a",
+    state: "uploaded" as const,
+    id: "p-a",
+  };
+  const failed = { key: "b", previewUrl: "blob:b", state: "failed" as const };
+
+  test("opens with no typed value of its own", () => {
+    expect(initialFormValues(fields)).toEqual({ nut: false });
+  });
+
+  test("answers the ids of the photos that reached the server", () => {
+    expect(
+      formAnswer(fields, { nut: true }, { photos: [uploaded, failed] }),
+    ).toEqual({ nut: true, photos: ["p-a"] });
+  });
+
+  test("is refused while it holds fewer photos than it requires", () => {
+    expect(formPhotoProblems(fields, {})).toEqual({ photos: "tooFew" });
+    expect(formPhotoProblems(fields, { photos: [uploaded] })).toEqual({});
   });
 });

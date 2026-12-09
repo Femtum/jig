@@ -18,10 +18,21 @@ import type {
   FormErrors,
   FormFieldInfo,
   FormFieldError,
+  FormPhotoProblems,
+  FormPhotos,
   FormValues,
   NumberFieldInfo,
+  PhotoFieldInfo,
   TextFieldInfo,
 } from "@/lib/formWidget";
+import type { TakenPhoto } from "@/lib/photoWidget";
+
+import { PhotoWidgetComponent } from "./PhotoWidget";
+
+/** Sets the photos of one photo field, as `useState` would. */
+export type SetFieldPhotos = (
+  name: string,
+) => React.Dispatch<React.SetStateAction<TakenPhoto[]>>;
 
 interface FormWidgetProps {
   fields: FormFieldInfo[];
@@ -31,6 +42,11 @@ interface FormWidgetProps {
   onChange: (name: string, value: string | boolean) => void;
   /** Enter pressed in a field: confirm, or reach the Pass button. */
   onEnter: () => void;
+  /** The photos of each photo field; a form without one needs none of these. */
+  photos?: FormPhotos;
+  setFieldPhotos?: SetFieldPhotos;
+  /** The problem each photo field had when the operator last tried to answer. */
+  photoProblems?: FormPhotoProblems;
 }
 
 /**
@@ -68,6 +84,9 @@ export function FormWidgetComponent({
   fontSize,
   onChange,
   onEnter,
+  photos = {},
+  setFieldPhotos,
+  photoProblems = {},
 }: Readonly<FormWidgetProps>): JSX.Element {
   const { t } = useTranslation();
 
@@ -84,24 +103,67 @@ export function FormWidgetComponent({
       data-testid="form-widget"
       style={{ fontSize: `${fontSize}px`, textAlign: "left" }}
     >
-      {fields.map((field, index) => (
-        <FormField
-          key={field.name}
-          field={field}
-          value={values[field.name]}
-          error={errors[field.name]}
-          onChange={(value) => onChange(field.name, value)}
-          onKeyDown={handleKeyDown}
-          autoFocus={index === 0}
-          t={t}
-        />
-      ))}
+      {fields.map((field, index) =>
+        field.type === "photo" ? (
+          <PhotoFormField
+            key={field.name}
+            field={field}
+            photos={photos[field.name] ?? []}
+            setPhotos={setFieldPhotos?.(field.name)}
+            problem={photoProblems[field.name] ?? null}
+          />
+        ) : (
+          <FormField
+            key={field.name}
+            field={field}
+            value={values[field.name]}
+            error={errors[field.name]}
+            onChange={(value) => onChange(field.name, value)}
+            onKeyDown={handleKeyDown}
+            autoFocus={index === 0}
+            t={t}
+          />
+        ),
+      )}
     </div>
   );
 }
 
+interface PhotoFormFieldProps {
+  field: PhotoFieldInfo;
+  photos: TakenPhoto[];
+  setPhotos?: React.Dispatch<React.SetStateAction<TakenPhoto[]>>;
+  problem: FormPhotoProblems[string];
+}
+
+/**
+ * The photos of a form, under their label: the same buttons and phone QR
+ * code as a photo dialog, so ticks and photos are answered together.
+ */
+function PhotoFormField({
+  field,
+  photos,
+  setPhotos,
+  problem,
+}: Readonly<PhotoFormFieldProps>): JSX.Element | null {
+  if (!setPhotos) {
+    return null;
+  }
+  return (
+    <FormGroup label={field.label} helperText={field.hint ?? undefined}>
+      <PhotoWidgetComponent
+        photos={photos}
+        setPhotos={setPhotos}
+        bounds={{ min: field.min_photos, max: field.max_photos }}
+        problem={problem}
+        captureToken={field.capture_token}
+      />
+    </FormGroup>
+  );
+}
+
 interface FormFieldProps {
-  field: FormFieldInfo;
+  field: Exclude<FormFieldInfo, PhotoFieldInfo>;
   value: string | boolean | undefined;
   error: FormFieldError | undefined;
   onChange: (value: string | boolean) => void;

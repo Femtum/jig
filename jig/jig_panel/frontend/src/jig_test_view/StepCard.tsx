@@ -6,14 +6,22 @@ import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
-import { encodeText, sendAnswer, type DialogResult, type WidgetData } from "@/lib/dialogAnswer";
+import {
+  encodeText,
+  sendAnswer,
+  type DialogResult,
+  type WidgetData,
+} from "@/lib/dialogAnswer";
 import {
   formAnswer,
+  formPhotoProblems,
   initialFormValues,
   isFormFieldList,
   validateFormValues,
   type FormErrors,
   type FormFieldInfo,
+  type FormPhotoProblems,
+  type FormPhotos,
   type FormValues,
 } from "@/lib/formWidget";
 import {
@@ -73,8 +81,10 @@ export function StepCard(props: Readonly<StepCardProps>): JSX.Element {
   const { dialogBox } = props;
   const widgetType = dialogBox.widget?.type ?? "base";
   const info = (dialogBox.widget?.info ?? {}) as WidgetInfo;
-  const options = info.fields && !isFormFieldList(info.fields) ? info.fields : [];
-  const formFields = info.fields && isFormFieldList(info.fields) ? info.fields : [];
+  const options =
+    info.fields && !isFormFieldList(info.fields) ? info.fields : [];
+  const formFields =
+    info.fields && isFormFieldList(info.fields) ? info.fields : [];
   const pages = info.steps ?? [];
 
   const [text, setText] = useState("");
@@ -84,8 +94,12 @@ export function StepCard(props: Readonly<StepCardProps>): JSX.Element {
     initialFormValues(formFields),
   );
   const [formErrors, setFormErrors] = useState<FormErrors>({});
+  const [formPhotos, setFormPhotos] = useState<FormPhotos>({});
+  const [shownFormPhotoProblems, setShownFormPhotoProblems] =
+    useState<FormPhotoProblems>({});
   const [photos, setPhotos] = useState<TakenPhoto[]>([]);
-  const [shownPhotoProblem, setShownPhotoProblem] = useState<PhotoProblem>(null);
+  const [shownPhotoProblem, setShownPhotoProblem] =
+    useState<PhotoProblem>(null);
   const [page, setPage] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -111,12 +125,17 @@ export function StepCard(props: Readonly<StepCardProps>): JSX.Element {
         if (!choice) return refuse(t("operatorDialog.radioButtonError"));
         return encodeText(choice);
       case "checkbox":
-        if (choices.length === 0) return refuse(t("operatorDialog.checkboxError"));
+        if (choices.length === 0)
+          return refuse(t("operatorDialog.checkboxError"));
         return JSON.stringify(choices.map(encodeText));
       case "form": {
         const errors = validateFormValues(formFields, formValues);
+        const problems = formPhotoProblems(formFields, formPhotos);
         setFormErrors(errors);
-        return Object.keys(errors).length ? null : formAnswer(formFields, formValues);
+        setShownFormPhotoProblems(problems);
+        return Object.keys(errors).length || Object.keys(problems).length
+          ? null
+          : formAnswer(formFields, formValues, formPhotos);
       }
       case "photo": {
         const problem = photoProblem(photos, bounds.min);
@@ -127,6 +146,22 @@ export function StepCard(props: Readonly<StepCardProps>): JSX.Element {
         return "ok";
     }
   };
+
+  // One setter per photo field, shaped like useState's, for the photo widget.
+  const setFieldPhotos =
+    (name: string): React.Dispatch<React.SetStateAction<TakenPhoto[]>> =>
+    (action) =>
+      setFormPhotos((current) => ({
+        ...current,
+        [name]:
+          typeof action === "function" ? action(current[name] ?? []) : action,
+      }));
+  // A problem stays shown only while it still holds, as for a photo dialog.
+  const liveFormPhotoProblems = Object.fromEntries(
+    Object.entries(formPhotoProblems(formFields, formPhotos)).filter(
+      ([name]) => shownFormPhotoProblems[name],
+    ),
+  );
 
   const refuse = (message: string): null => {
     setError(message);
@@ -166,9 +201,11 @@ export function StepCard(props: Readonly<StepCardProps>): JSX.Element {
         {dialogBox.title_bar ?? props.caseName}
       </h2>
 
-      <div className="space-y-1.5 text-muted-foreground">
-        <TextLines text={dialogBox.dialog_text} />
-      </div>
+      {dialogBox.dialog_text && (
+        <div className="space-y-1.5 text-muted-foreground">
+          <TextLines text={dialogBox.dialog_text} />
+        </div>
+      )}
 
       {dialogBox.image?.base64 && (
         <img
@@ -248,6 +285,9 @@ export function StepCard(props: Readonly<StepCardProps>): JSX.Element {
             setFormErrors(({ [name]: _cleared, ...rest }) => rest);
           }}
           onEnter={() => !dialogBox.pass_fail && void answer("confirm")}
+          photos={formPhotos}
+          setFieldPhotos={setFieldPhotos}
+          photoProblems={liveFormPhotoProblems}
         />
       )}
 

@@ -886,7 +886,7 @@ returned `PassFailDialog`.
 
 **Arguments:**
 
-- `fields` *(Sequence[[NumberField](#numberfield) | [TextField](#textfield) | [ChoiceField](#choicefield) | [BooleanField](#booleanfield)])*: the fields, in the order they are shown.
+- `fields` *(Sequence[[NumberField](#numberfield) | [TextField](#textfield) | [ChoiceField](#choicefield) | [BooleanField](#booleanfield) | [PhotoField](#photofield)])*: the fields, in the order they are shown.
 
 **Raises:**
 
@@ -978,6 +978,27 @@ A yes/no switch, shown as a checkbox in a [form](#formwidget). Converted to
 - `label` *(str)*: text shown next to the checkbox.
 - `default` *(bool=False)*: whether the checkbox starts ticked.
 - `hint` *(str | None)*: help text shown under the checkbox.
+
+#### PhotoField
+
+Photos taken in a [form](#formwidget), beside its other fields: the same
+"Take photo" and "Choose file" buttons and phone QR code as
+`PhotoWidget`, so a step that asks for ticks, values and
+photos is answered in one dialog. Converted to the list of stored `Photo`s;
+record them on the case with `set_case_photos`. Each photo field gets its own
+capture token, open until the form is answered.
+
+**Arguments:**
+
+- `name` *(str)*: key of the photos in the answer.
+- `label` *(str)*: text shown above the photo buttons.
+- `min_photos` *(int=0)*: photos required before the form can be confirmed.
+- `max_photos` *(int=5)*: photos accepted at most.
+- `hint` *(str | None)*: help text shown under the photos.
+
+**Raises:** `ValueError` unless 0 <= `min_photos` <= `max_photos` and
+`max_photos` >= 1; `FormAnswerError` from `run_dialog_box` for too few or too
+many photos; `PhotoError` for an id that names no stored photo.
 
 #### ImageComponent
 

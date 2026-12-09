@@ -11,9 +11,12 @@ can rely on.
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING, Any, ClassVar
+
+from jig.pytest_jig.utils.photo_store import Photo, find_photo
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -26,6 +29,7 @@ class FormFieldType(str, Enum):
     TEXT = "text"
     CHOICE = "choice"
     BOOLEAN = "boolean"
+    PHOTO = "photo"
 
 
 class FormAnswerError(ValueError):
@@ -240,7 +244,69 @@ class BooleanField(_FormField):
         raise FormAnswerError(msg)
 
 
-FormField = NumberField | TextField | ChoiceField | BooleanField
+@dataclass(frozen=True)
+class PhotoField(_FormField):
+    """Photos taken in the form, beside its other fields, as evidence.
+
+    The same camera, file chooser and phone QR code as `PhotoWidget`, so a
+    step that asks for ticks, values and photos is answered in one dialog.
+    The answer is the list of stored photos; record them on the case with
+    `set_case_photos` so the report keeps them.
+
+    Args:
+        name (str): key of the photos in the answer.
+        label (str): text shown above the photo buttons.
+        min_photos (int): photos required before the form can be confirmed.
+        max_photos (int): photos accepted at most.
+        hint (str | None): help text shown under the photos.
+    """
+
+    min_photos: int = 0
+    max_photos: int = 5
+    hint: str | None = None
+
+    type: ClassVar[FormFieldType] = FormFieldType.PHOTO
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if not (0 <= self.min_photos <= self.max_photos and self.max_photos >= 1):
+            msg = (
+                f"{self.label}: needs 0 <= min_photos <= max_photos "
+                "and max_photos >= 1"
+            )
+            raise ValueError(msg)
+
+    def convert(self, raw: Any) -> list[Photo]:  # noqa: ANN401
+        """Resolve the photo ids the panel sent into the stored photos.
+
+        Raises:
+            FormAnswerError: If the answer is not a list of ids, or holds
+                fewer or more photos than the field allows.
+            PhotoError: If an id names no stored photo.
+        """
+        if _is_blank(raw):
+            photo_ids: Any = []
+        elif isinstance(raw, str):
+            try:
+                photo_ids = json.loads(raw)
+            except json.JSONDecodeError as error:
+                msg = f"{self.label} must be a list of photo ids, got {raw!r}"
+                raise FormAnswerError(msg) from error
+        else:
+            photo_ids = raw
+        if not isinstance(photo_ids, list):
+            msg = f"{self.label} must be a list of photo ids, got {raw!r}"
+            raise FormAnswerError(msg)
+        if not self.min_photos <= len(photo_ids) <= self.max_photos:
+            msg = (
+                f"{self.label}: expected {self.min_photos} to {self.max_photos} "
+                f"photos, got {len(photo_ids)}"
+            )
+            raise FormAnswerError(msg)
+        return [find_photo(photo_id) for photo_id in photo_ids]
+
+
+FormField = NumberField | TextField | ChoiceField | BooleanField | PhotoField
 
 
 def _is_blank(raw: Any) -> bool:  # noqa: ANN401

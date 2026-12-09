@@ -39,6 +39,7 @@ from jig.pytest_jig.utils.form_fields import (
     FormField,
     FormFieldType,
     NumberField,
+    PhotoField,
     TextField,
 )
 from jig.pytest_jig.utils.machineid import machine_id
@@ -73,6 +74,7 @@ __all__ = [
     "NumericInputWidget",
     "Photo",
     "PhotoError",
+    "PhotoField",
     "PhotoWidget",
     "ProgressCalculator",
     "RadiobuttonWidget",
