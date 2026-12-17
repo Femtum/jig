@@ -4,6 +4,15 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
 
 ## Unreleased
 
+* The **step panel stays open from one step to the next**: once a run has
+  asked the operator something, the panel stays docked until the run ends.
+  Between two steps it names the case at work, with nothing to answer, and
+  the next step takes its place there, shown from its top. Hidden while the
+  test works, the panel comes back by itself when a step waits. Until now
+  the panel closed when a step was answered and opened again for the next
+  one half a second later: the page beside it jumped twice per step, and
+  the panel forgot that its list of steps was unfolded. A run that asks
+  nothing still never opens the panel.
 * A **form can take photos**: `PhotoField` puts the photo buttons and the
   phone QR code of `PhotoWidget` among the fields of a `FormWidget`, and
   `run_dialog_box` returns its stored photos with the other values. Until

@@ -78,6 +78,8 @@ class StepPanel(BaseModel):
     hide: str
     showSteps: str
     hideSteps: str
+    working: str
+    nothingToDo: str
 
 
 class CasePhotos(BaseModel):
