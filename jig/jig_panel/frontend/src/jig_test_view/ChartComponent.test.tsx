@@ -1,0 +1,108 @@
+// Copyright (c) 2026 Everypin
+// GNU General Public License v3.0 (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
+
+import { cleanup, render } from "@testing-library/react";
+import i18n from "i18next";
+import { I18nextProvider, initReactI18next } from "react-i18next";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+
+import ChartComponent from "./ChartComponent";
+
+interface DrawnFigure {
+  data: Array<{ y: number[] }>;
+  layout: { uirevision: string; width: number };
+  config: object;
+}
+
+const { Plot } = vi.hoisted(() => ({
+  Plot: vi.fn((_figure: unknown): null => null),
+}));
+
+vi.mock("react-plotly.js", () => ({ default: Plot }));
+
+const lastFigure = (): DrawnFigure => Plot.mock.calls.at(-1)?.[0] as DrawnFigure;
+
+beforeAll(async () => {
+  if (!i18n.isInitialized) {
+    await i18n.use(initReactI18next).init({ lng: "en", resources: {} });
+  }
+});
+
+afterEach(() => {
+  cleanup();
+  Plot.mockClear();
+});
+
+describe("ChartComponent", () => {
+  test(`given a chart read again from the run with the same content,
+ when it is rendered again,
+ then Plotly is handed the very same figure, which it does not redraw`, () => {
+    const charts = [{ x_data: [0, 1, 2], y_data: [0.2, 0.4, 0.1], marker_name: "1 mm/s" }];
+    const readAgain = [{ x_data: [0, 1, 2], y_data: [0.2, 0.4, 0.1], marker_name: "1 mm/s" }];
+    const view = render(
+      <I18nextProvider i18n={i18n}>
+        <ChartComponent charts={charts} title="Circle" containerWidth={600} />
+      </I18nextProvider>,
+    );
+    const before = lastFigure();
+
+    view.rerender(
+      <I18nextProvider i18n={i18n}>
+        <ChartComponent charts={readAgain} title="Circle" containerWidth={600} />
+      </I18nextProvider>,
+    );
+
+    const after = lastFigure();
+    expect(after.data).toBe(before.data);
+    expect(after.layout).toBe(before.layout);
+    expect(after.config).toBe(before.config);
+  });
+
+  test(`given a chart whose points changed,
+ when it is rendered again,
+ then Plotly is handed the new points under the same view, so it keeps the zoom`, () => {
+    const charts = [{ x_data: [0, 1, 2], y_data: [0.2, 0.4, 0.1], marker_name: "1 mm/s" }];
+    const changed = [{ x_data: [0, 1, 2], y_data: [0.2, 0.4, 0.9], marker_name: "1 mm/s" }];
+    const view = render(
+      <I18nextProvider i18n={i18n}>
+        <ChartComponent charts={charts} title="Circle" containerWidth={600} />
+      </I18nextProvider>,
+    );
+    const before = lastFigure();
+
+    view.rerender(
+      <I18nextProvider i18n={i18n}>
+        <ChartComponent charts={changed} title="Circle" containerWidth={600} />
+      </I18nextProvider>,
+    );
+
+    const after = lastFigure();
+    expect(after.data[0].y).toEqual([0.2, 0.4, 0.9]);
+    expect(before.layout.uirevision).toBe("operator");
+    expect(after.layout.uirevision).toBe("operator");
+  });
+
+  test(`given a chart whose column got narrower,
+ when it is rendered again,
+ then Plotly is handed the new width under the same view, so it keeps the zoom`, () => {
+    const charts = [{ x_data: [0, 1, 2], y_data: [0.2, 0.4, 0.1], marker_name: "1 mm/s" }];
+    const sameCharts = [{ x_data: [0, 1, 2], y_data: [0.2, 0.4, 0.1], marker_name: "1 mm/s" }];
+    const view = render(
+      <I18nextProvider i18n={i18n}>
+        <ChartComponent charts={charts} title="Circle" containerWidth={620} />
+      </I18nextProvider>,
+    );
+    const before = lastFigure();
+
+    view.rerender(
+      <I18nextProvider i18n={i18n}>
+        <ChartComponent charts={sameCharts} title="Circle" containerWidth={420} />
+      </I18nextProvider>,
+    );
+
+    const after = lastFigure();
+    expect(before.layout.width).toBe(600);
+    expect(after.layout.width).toBe(400);
+    expect(after.layout.uirevision).toBe("operator");
+  });
+});

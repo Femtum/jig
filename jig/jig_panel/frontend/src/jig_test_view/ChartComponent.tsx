@@ -1,11 +1,12 @@
 // Copyright (c) 2025 Everypin
 // GNU General Public License v3.0 (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Dialog, Button, Classes } from "@blueprintjs/core";
 import Plot from "react-plotly.js";
 import { withTranslation, WithTranslation } from "react-i18next";
 
+import { useSameWhileEqual } from "@/hooks/useSameWhileEqual";
 import {
   TITLE_PADDING,
   frameChart,
@@ -142,6 +143,118 @@ const MARKER_SYMBOLS = [
   "diamond-tall",
 ];
 
+/** Unchanged from one redraw to the next: Plotly then keeps the zoom the operator set. */
+const KEPT_VIEW = "operator";
+
+const INLINE_PLOT_CONFIG = {
+  displayModeBar: false,
+  displaylogo: false,
+  responsive: true,
+};
+
+const FULLSCREEN_PLOT_CONFIG = {
+  displayModeBar: true,
+  displaylogo: false,
+  responsive: true,
+  modeBarButtonsToAdd: ["toggleHover", "resetScale2d"],
+  modeBarButtonsToRemove: ["pan2d", "select2d", "lasso2d", "autoScale2d"],
+};
+
+interface ChartAxes {
+  xLabel?: string;
+  yLabel?: string;
+  chartType: string;
+  equalAspect: boolean;
+}
+
+/**
+ * Determines the axis type based on chart type configuration
+ * @param {string} chartType - Type of chart visualization
+ * @param {"x" | "y"} axis - Which axis to get type for
+ * @returns {"linear" | "log"} The axis scale type
+ */
+const axisType = (chartType: string, axis: "x" | "y") => {
+  switch (chartType) {
+    case "line_log_x":
+      return axis === "x" ? "log" : "linear";
+    case "line_log_y":
+      return axis === "y" ? "log" : "linear";
+    case "log_x_y":
+      return "log";
+    default:
+      return "linear";
+  }
+};
+
+/**
+ * Lays the chart out in the frame that fits its data at a given size: the
+ * title wrapped and given room, the legend under the axes in room of its
+ * own, the height following the data on equal axes.
+ * @param {ChartFrame} frame - The frame to lay out in.
+ * @param {number} titleFontSize - Title font size, in pixels.
+ * @param {number} axisFontSize - Axis title font size, in pixels.
+ * @param {ChartAxes} axes - The labels, scales and aspect of the axes.
+ * @returns {Record<string, unknown>} A Plotly layout.
+ */
+const layoutIn = (
+  frame: ChartFrame,
+  titleFontSize: number,
+  axisFontSize: number,
+  axes: ChartAxes,
+): Record<string, unknown> => ({
+  uirevision: KEPT_VIEW,
+  width: frame.width,
+  height: frame.height,
+  title: frame.title
+    ? {
+        text: frame.title,
+        x: 0.5,
+        xanchor: "center",
+        y: 1,
+        yanchor: "top",
+        yref: "container",
+        pad: { t: TITLE_PADDING },
+        font: { size: titleFontSize, weight: "bold" },
+      }
+    : undefined,
+  xaxis: {
+    title: axes.xLabel
+      ? { text: axes.xLabel, font: { size: axisFontSize, weight: "bold" } }
+      : undefined,
+    type: axisType(axes.chartType, "x"),
+    showgrid: true,
+    gridcolor: CHART_CONSTANTS.COLORS.GRID,
+    zeroline: false,
+    automargin: true,
+  },
+  yaxis: {
+    title: axes.yLabel
+      ? { text: axes.yLabel, font: { size: axisFontSize, weight: "bold" } }
+      : undefined,
+    type: axisType(axes.chartType, "y"),
+    showgrid: true,
+    gridcolor: CHART_CONSTANTS.COLORS.GRID,
+    zeroline: false,
+    automargin: true,
+    ...equalAspectAxis(axes.equalAspect),
+  },
+  showlegend: true,
+  legend: {
+    orientation: "h",
+    x: 0,
+    xanchor: "left",
+    y: frame.legendY,
+    yanchor: "top",
+    bgcolor: CHART_CONSTANTS.COLORS.LEGEND_BACKGROUND,
+    bordercolor: CHART_CONSTANTS.COLORS.LEGEND_BORDER,
+    borderwidth: 1,
+  },
+  margin: { ...frame.margin, pad: CHART_CONSTANTS.MARGIN.PAD },
+  hovermode: "closest",
+  plot_bgcolor: CHART_CONSTANTS.COLORS.BACKGROUND,
+  paper_bgcolor: CHART_CONSTANTS.COLORS.PAPER,
+});
+
 /**
  * React component for displaying interactive charts with multiple data series
  * @component
@@ -187,32 +300,20 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
 
   const availableWidth =
     (measuredWidth || containerWidth || 0) - 2 * CHART_CONSTANTS.PADDING;
+  const windowWidth = window.innerWidth;
+  const windowHeight = window.innerHeight;
 
-  /**
-   * Determines the axis type based on chart type configuration
-   * @param {"x" | "y"} axis - Which axis to get type for
-   * @returns {"linear" | "log"} The axis scale type
-   */
-  const getAxisType = (axis: "x" | "y") => {
-    switch (chartType) {
-      case "line_log_x":
-        return axis === "x" ? "log" : "linear";
-      case "line_log_y":
-        return axis === "y" ? "log" : "linear";
-      case "log_x_y":
-        return "log";
-      default:
-        return "linear";
-    }
-  };
+  // The wrapper redraws whenever it is handed another figure object, and a
+  // redraw under the operator's hand drops what they are doing on the chart.
+  const series = useSameWhileEqual(charts);
 
   // Determine chart title and labels with fallback logic
   const chartTitle =
-    title || (charts.length > 0 ? charts[0].chart_title : undefined);
+    title || (series.length > 0 ? series[0].chart_title : undefined);
   const xAxisLabel =
-    xLabel || (charts.length > 0 ? charts[0].x_label : undefined);
+    xLabel || (series.length > 0 ? series[0].x_label : undefined);
   const yAxisLabel =
-    yLabel || (charts.length > 0 ? charts[0].y_label : undefined);
+    yLabel || (series.length > 0 ? series[0].y_label : undefined);
 
   /**
    * Transforms chart data into Plotly-compatible format. An unstyled series
@@ -220,115 +321,69 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
    * it sets.
    * @type {Array<Object>}
    */
-  const plotData = charts.map((chart, index) =>
-    toPlotlyTrace(chart, {
-      color: `hsl(${(index * 360) / charts.length}, 70%, 50%)`,
-      markerLineColor: `hsl(${(index * 360) / charts.length}, 70%, 30%)`,
-      symbol: MARKER_SYMBOLS[index % MARKER_SYMBOLS.length],
-      markerSize: CHART_CONSTANTS.MARKER.SIZE,
-      markerLineWidth: CHART_CONSTANTS.MARKER.LINE_WIDTH,
-      lineWidth: CHART_CONSTANTS.LINE_WIDTH,
-    }),
+  const plotData = useMemo(
+    () =>
+      series.map((chart, index) =>
+        toPlotlyTrace(chart, {
+          color: `hsl(${(index * 360) / series.length}, 70%, 50%)`,
+          markerLineColor: `hsl(${(index * 360) / series.length}, 70%, 30%)`,
+          symbol: MARKER_SYMBOLS[index % MARKER_SYMBOLS.length],
+          markerSize: CHART_CONSTANTS.MARKER.SIZE,
+          markerLineWidth: CHART_CONSTANTS.MARKER.LINE_WIDTH,
+          lineWidth: CHART_CONSTANTS.LINE_WIDTH,
+        }),
+      ),
+    [series],
   );
 
-  const legendNames = charts.map((chart) => chart.marker_name);
-
-  /**
-   * Lays the chart out in the frame that fits its data at a given size: the
-   * title wrapped and given room, the legend under the axes in room of its
-   * own, the height following the data on equal axes.
-   * @param {ChartFrame} frame - The frame to lay out in.
-   * @param {number} titleFontSize - Title font size, in pixels.
-   * @param {number} axisFontSize - Axis title font size, in pixels.
-   * @returns {Record<string, unknown>} A Plotly layout.
-   */
-  const layoutIn = (
-    frame: ChartFrame,
-    titleFontSize: number,
-    axisFontSize: number,
-  ): Record<string, unknown> => ({
-    width: frame.width,
-    height: frame.height,
-    title: frame.title
-      ? {
-          text: frame.title,
-          x: 0.5,
-          xanchor: "center",
-          y: 1,
-          yanchor: "top",
-          yref: "container",
-          pad: { t: TITLE_PADDING },
-          font: { size: titleFontSize, weight: "bold" },
-        }
-      : undefined,
-    xaxis: {
-      title: xAxisLabel
-        ? { text: xAxisLabel, font: { size: axisFontSize, weight: "bold" } }
-        : undefined,
-      type: getAxisType("x"),
-      showgrid: true,
-      gridcolor: CHART_CONSTANTS.COLORS.GRID,
-      zeroline: false,
-      automargin: true,
-    },
-    yaxis: {
-      title: yAxisLabel
-        ? { text: yAxisLabel, font: { size: axisFontSize, weight: "bold" } }
-        : undefined,
-      type: getAxisType("y"),
-      showgrid: true,
-      gridcolor: CHART_CONSTANTS.COLORS.GRID,
-      zeroline: false,
-      automargin: true,
-      ...equalAspectAxis(equalAspect),
-    },
-    showlegend: true,
-    legend: {
-      orientation: "h",
-      x: 0,
-      xanchor: "left",
-      y: frame.legendY,
-      yanchor: "top",
-      bgcolor: CHART_CONSTANTS.COLORS.LEGEND_BACKGROUND,
-      bordercolor: CHART_CONSTANTS.COLORS.LEGEND_BORDER,
-      borderwidth: 1,
-    },
-    margin: { ...frame.margin, pad: CHART_CONSTANTS.MARGIN.PAD },
-    hovermode: "closest",
-    plot_bgcolor: CHART_CONSTANTS.COLORS.BACKGROUND,
-    paper_bgcolor: CHART_CONSTANTS.COLORS.PAPER,
-  });
-
-  const layout = layoutIn(
-    frameChart({
-      width: availableWidth,
-      equalAspect,
-      series: charts,
-      title: chartTitle,
-      legendNames,
-      titleFontSize: CHART_CONSTANTS.FONT_SIZES.TITLE,
-      legendFontSize: CHART_CONSTANTS.FONT_SIZES.AXIS,
-      measure: textMeasurer(CHART_CONSTANTS.FONT_SIZES.TITLE),
-    }),
-    CHART_CONSTANTS.FONT_SIZES.TITLE,
-    CHART_CONSTANTS.FONT_SIZES.AXIS,
+  const layout = useMemo(
+    () =>
+      layoutIn(
+        frameChart({
+          width: availableWidth,
+          equalAspect,
+          series,
+          title: chartTitle,
+          legendNames: series.map((chart) => chart.marker_name),
+          titleFontSize: CHART_CONSTANTS.FONT_SIZES.TITLE,
+          legendFontSize: CHART_CONSTANTS.FONT_SIZES.AXIS,
+          measure: textMeasurer(CHART_CONSTANTS.FONT_SIZES.TITLE),
+        }),
+        CHART_CONSTANTS.FONT_SIZES.TITLE,
+        CHART_CONSTANTS.FONT_SIZES.AXIS,
+        { xLabel: xAxisLabel, yLabel: yAxisLabel, chartType, equalAspect },
+      ),
+    [series, availableWidth, chartTitle, xAxisLabel, yAxisLabel, chartType, equalAspect],
   );
 
-  const fullScreenLayout = layoutIn(
-    frameChart({
-      width: window.innerWidth * CHART_CONSTANTS.MODAL_SIZE - 2 * CHART_CONSTANTS.PADDING,
-      height:
-        window.innerHeight * CHART_CONSTANTS.MODAL_SIZE - MODAL_CHROME_HEIGHT,
+  const fullScreenLayout = useMemo(
+    () =>
+      layoutIn(
+        frameChart({
+          width: windowWidth * CHART_CONSTANTS.MODAL_SIZE - 2 * CHART_CONSTANTS.PADDING,
+          height: windowHeight * CHART_CONSTANTS.MODAL_SIZE - MODAL_CHROME_HEIGHT,
+          equalAspect,
+          series,
+          title: chartTitle,
+          legendNames: series.map((chart) => chart.marker_name),
+          titleFontSize: CHART_CONSTANTS.FONT_SIZES.MODAL_TITLE,
+          legendFontSize: CHART_CONSTANTS.FONT_SIZES.MODAL_AXIS,
+          measure: textMeasurer(CHART_CONSTANTS.FONT_SIZES.MODAL_TITLE),
+        }),
+        CHART_CONSTANTS.FONT_SIZES.MODAL_TITLE,
+        CHART_CONSTANTS.FONT_SIZES.MODAL_AXIS,
+        { xLabel: xAxisLabel, yLabel: yAxisLabel, chartType, equalAspect },
+      ),
+    [
+      series,
+      windowWidth,
+      windowHeight,
+      chartTitle,
+      xAxisLabel,
+      yAxisLabel,
+      chartType,
       equalAspect,
-      series: charts,
-      title: chartTitle,
-      legendNames,
-      titleFontSize: CHART_CONSTANTS.FONT_SIZES.MODAL_TITLE,
-      legendFontSize: CHART_CONSTANTS.FONT_SIZES.MODAL_AXIS,
-      measure: textMeasurer(CHART_CONSTANTS.FONT_SIZES.MODAL_TITLE),
-    }),
-    CHART_CONSTANTS.FONT_SIZES.MODAL_TITLE,
-    CHART_CONSTANTS.FONT_SIZES.MODAL_AXIS,
+    ],
   );
 
   // Render collapsed state if isCollapsed is true
@@ -394,11 +449,7 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
           <Plot
             data={plotData}
             layout={layout}
-            config={{
-              displayModeBar: false,
-              displaylogo: false,
-              responsive: true,
-            }}
+            config={INLINE_PLOT_CONFIG}
             style={{ width: "100%", height: "100%" }}
           />
         </div>
@@ -427,18 +478,7 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
           <Plot
             data={plotData}
             layout={fullScreenLayout}
-            config={{
-              displayModeBar: true,
-              displaylogo: false,
-              responsive: true,
-              modeBarButtonsToAdd: ["toggleHover", "resetScale2d"],
-              modeBarButtonsToRemove: [
-                "pan2d",
-                "select2d",
-                "lasso2d",
-                "autoScale2d",
-              ],
-            }}
+            config={FULLSCREEN_PLOT_CONFIG}
             style={{ display: "block", margin: "0 auto" }}
           />
         </div>
