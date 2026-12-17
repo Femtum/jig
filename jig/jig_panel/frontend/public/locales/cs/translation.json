@@ -207,7 +207,9 @@
     "resize": "Změnit velikost panelu",
     "hide": "Skrýt panel",
     "showSteps": "Zobrazit {{count}} kroků",
-    "hideSteps": "Skrýt kroky"
+    "hideSteps": "Skrýt kroky",
+    "working": "Probíhá",
+    "nothingToDo": "Nyní není co dělat."
   },
   "namespace": {
     "new": "Nový jmenný prostor",

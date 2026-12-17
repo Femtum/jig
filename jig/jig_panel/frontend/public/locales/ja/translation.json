@@ -207,7 +207,9 @@
     "resize": "パネルのサイズを変更",
     "hide": "パネルを隠す",
     "showSteps": "{{count}} ステップを表示",
-    "hideSteps": "ステップを隠す"
+    "hideSteps": "ステップを隠す",
+    "working": "実行中",
+    "nothingToDo": "今は操作不要です。"
   },
   "namespace": {
     "new": "新しい名前空間",

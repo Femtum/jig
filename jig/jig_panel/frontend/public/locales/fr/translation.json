@@ -207,7 +207,9 @@
     "resize": "Redimensionner le panneau",
     "hide": "Masquer le panneau",
     "showSteps": "Afficher les {{count}} étapes",
-    "hideSteps": "Masquer les étapes"
+    "hideSteps": "Masquer les étapes",
+    "working": "En cours",
+    "nothingToDo": "Rien à faire pour l'instant."
   },
   "namespace": {
     "new": "Nouvel espace de noms",

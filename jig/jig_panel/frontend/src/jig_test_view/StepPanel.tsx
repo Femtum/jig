@@ -7,6 +7,7 @@ import {
   ChevronUp,
   CircleStop,
   GripVertical,
+  LoaderCircle,
   PanelRightClose,
   PanelRightOpen,
 } from "lucide-react";
@@ -15,8 +16,8 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { stopRun } from "@/lib/dialogAnswer";
-import type { PendingDialog } from "@/lib/pendingDialog";
 import { sectionSteps } from "@/lib/sectionSteps";
+import type { ShownStep } from "@/lib/shownStep";
 import {
   clampPanelWidth,
   readPanelWidth,
@@ -36,10 +37,31 @@ export const STEP_PANEL_WIDTH_VARIABLE = "--step-panel-width";
 /** Below this window width the panel takes the whole width (tablet in portrait). */
 const WIDE_WINDOW = 1024;
 const KEYBOARD_RESIZE_STEP = 32;
+const WORKING_CONTENT = "working";
+const STEP_ENTRANCE =
+  "animate-in duration-200 fade-in slide-in-from-right-2 motion-reduce:animate-none";
 
 interface StepPanelProps {
   run: TestRunI;
-  pending: PendingDialog;
+  step: ShownStep;
+}
+
+function WorkingNotice(props: Readonly<{ caseName?: string }>): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <div role="status" className="flex flex-col gap-4">
+      <h2 className="text-lg font-semibold leading-snug">
+        {props.caseName ?? t("stepPanel.working")}
+      </h2>
+      <p className="flex items-center gap-2 text-muted-foreground">
+        <LoaderCircle
+          aria-hidden="true"
+          className="size-4 shrink-0 animate-spin text-primary"
+        />
+        {t("stepPanel.nothingToDo")}
+      </p>
+    </div>
+  );
 }
 
 /**
@@ -53,18 +75,44 @@ interface StepPanelProps {
  * step with its state. Folded by default on a wide screen, where the test
  * tree beside the panel already lists them.
  *
- * @param {StepPanelProps} props - The run and the dialog waiting in it.
+ * Between two steps the panel stays and tells what the test is doing; the
+ * next step takes its place there.
+ *
+ * @param {StepPanelProps} props - The run and the step to show.
  * @returns {JSX.Element} The panel, with the button that reopens it once hidden.
  */
 export function StepPanel(props: Readonly<StepPanelProps>): JSX.Element {
   const { t } = useTranslation();
-  const { pending } = props;
-  const section = sectionSteps(props.run, pending.moduleId);
+  const { step } = props;
+  const section = sectionSteps(props.run, step.moduleId);
+  const shown =
+    step.state === "waiting"
+      ? {
+          content: step.dialogBox.id,
+          caseId: step.caseId,
+          state: t("stepPanel.waiting"),
+          name: step.dialogBox.title_bar ?? step.caseName,
+        }
+      : {
+          content: WORKING_CONTENT,
+          caseId: step.runningCase?.caseId,
+          state: t("stepPanel.working"),
+          name: step.runningCase?.name,
+        };
   const [width, setWidth] = useState(() =>
     clampPanelWidth(readPanelWidth(), window.innerWidth),
   );
   const [hidden, setHidden] = useState(false);
   const [stepsShown, setStepsShown] = useState(() => window.innerWidth < WIDE_WINDOW);
+  const [lastContent, setLastContent] = useState(shown.content);
+
+  if (shown.content !== lastContent) {
+    setLastContent(shown.content);
+    // A test is blocked on a new step: the panel comes back by itself.
+    if (step.state === "waiting") {
+      setHidden(false);
+    }
+  }
 
   useEffect(() => {
     if (hidden) {
@@ -121,7 +169,7 @@ export function StepPanel(props: Readonly<StepPanelProps>): JSX.Element {
         >
           <PanelRightOpen aria-hidden="true" />
           <span className="truncate">
-            {t("stepPanel.waiting")}: {pending.dialogBox.title_bar ?? pending.caseName}
+            {shown.name ? `${shown.state}: ${shown.name}` : shown.state}
           </span>
         </Button>
       )}
@@ -155,7 +203,7 @@ export function StepPanel(props: Readonly<StepPanelProps>): JSX.Element {
         <header className="space-y-2 border-b px-5 py-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="truncate font-medium">{section?.name ?? pending.caseName}</p>
+              <p className="truncate font-medium">{section?.name ?? shown.name}</p>
               {section && (
                 <p className="text-sm text-muted-foreground">
                   {t("stepPanel.progress", {
@@ -209,27 +257,29 @@ export function StepPanel(props: Readonly<StepPanelProps>): JSX.Element {
           )}
         </header>
 
-        <div className="flex-1 overflow-y-auto">
+        {/* Keyed: a new step starts empty and at its top, wherever the last
+            one was scrolled to. */}
+        <div key={shown.content} className="flex-1 overflow-y-auto">
           {section && stepsShown && (
             <ol className="border-b px-3 py-2">
-              {section.steps.map((step) => {
-                const current = step.caseId === pending.caseId;
+              {section.steps.map((sectionStep) => {
+                const current = sectionStep.caseId === shown.caseId;
                 return (
                   <li
-                    key={step.caseId}
+                    key={sectionStep.caseId}
                     aria-current={current ? "step" : undefined}
                     className={cn(
                       "flex items-start gap-2 rounded-md px-2 py-1.5 text-sm",
                       current && "bg-primary/10 font-medium",
-                      !current && step.status === "ready" && "text-muted-foreground",
+                      !current && sectionStep.status === "ready" && "text-muted-foreground",
                     )}
                   >
-                    <TestStatus status={step.status} className="mt-0.5" />
+                    <TestStatus status={sectionStep.status} className="mt-0.5" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate">{step.name}</span>
-                      {step.note && step.status === "passed" && (
+                      <span className="block truncate">{sectionStep.name}</span>
+                      {sectionStep.note && sectionStep.status === "passed" && (
                         <span className="block truncate text-xs font-normal text-muted-foreground">
-                          {step.note}
+                          {sectionStep.note}
                         </span>
                       )}
                     </span>
@@ -239,12 +289,12 @@ export function StepPanel(props: Readonly<StepPanelProps>): JSX.Element {
             </ol>
           )}
 
-          <div className="px-5 pt-4 pb-2">
-            <StepCard
-              key={pending.dialogBox.id}
-              dialogBox={pending.dialogBox}
-              caseName={pending.caseName}
-            />
+          <div className={cn("px-5 pt-4 pb-2", STEP_ENTRANCE)}>
+            {step.state === "waiting" ? (
+              <StepCard dialogBox={step.dialogBox} caseName={step.caseName} />
+            ) : (
+              <WorkingNotice caseName={step.runningCase?.name} />
+            )}
           </div>
         </div>
       </aside>

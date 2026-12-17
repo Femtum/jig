@@ -207,7 +207,9 @@
     "resize": "Bereich anpassen",
     "hide": "Bereich ausblenden",
     "showSteps": "Die {{count}} Schritte anzeigen",
-    "hideSteps": "Schritte ausblenden"
+    "hideSteps": "Schritte ausblenden",
+    "working": "Läuft",
+    "nothingToDo": "Im Moment ist nichts zu tun."
   },
   "namespace": {
     "new": "Neuer Namensraum",

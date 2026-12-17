@@ -207,7 +207,9 @@
     "resize": "Resize the panel",
     "hide": "Hide the panel",
     "showSteps": "Show the {{count}} steps",
-    "hideSteps": "Hide the steps"
+    "hideSteps": "Hide the steps",
+    "working": "In progress",
+    "nothingToDo": "Nothing to do for now."
   },
   "namespace": {
     "new": "New namespace",

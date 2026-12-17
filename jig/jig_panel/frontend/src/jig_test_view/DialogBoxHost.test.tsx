@@ -108,4 +108,288 @@ describe("DialogBoxHost", () => {
 
     expect(screen.queryByRole("complementary")).toBeNull();
   });
+
+  test(`given a step the operator just answered,
+ when the run document no longer holds its dialog,
+ then the panel stays in place and tells the case at work`, () => {
+    const waiting = {
+      status: "run",
+      modules: {
+        "galvo/test_circle.py": {
+          status: "run",
+          name: "Circle tracking",
+          cases: {
+            test_sample: {
+              status: "run",
+              name: "Prepare the sample",
+              dialog_box: {
+                dialog_text: "Put the coupon under the objective.",
+                visible: true,
+                id: "dialog-1",
+                pass_fail: false,
+              },
+            },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const working = {
+      status: "run",
+      modules: {
+        "galvo/test_circle.py": {
+          status: "run",
+          name: "Circle tracking",
+          cases: {
+            test_sample: { status: "passed", name: "Prepare the sample", dialog_box: {} },
+            test_draw: { status: "run", name: "Draw the circles", dialog_box: {} },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const view = render(
+      <PanelProvider value={panelValue(waiting)}>
+        <DialogBoxHost />
+      </PanelProvider>,
+    );
+    const panel = screen.getByRole("complementary");
+
+    view.rerender(
+      <PanelProvider value={panelValue(working)}>
+        <DialogBoxHost />
+      </PanelProvider>,
+    );
+
+    expect(screen.getByRole("complementary")).toBe(panel);
+    expect(screen.getByRole("status")).toHaveTextContent("Draw the circles");
+  });
+
+  test(`given the test at work between two steps,
+ when the next step waits,
+ then the same panel shows it`, () => {
+    const waiting = {
+      status: "run",
+      modules: {
+        "galvo/test_circle.py": {
+          status: "run",
+          name: "Circle tracking",
+          cases: {
+            test_sample: {
+              status: "run",
+              name: "Prepare the sample",
+              dialog_box: {
+                dialog_text: "Put the coupon under the objective.",
+                visible: true,
+                id: "dialog-1",
+                pass_fail: false,
+              },
+            },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const working = {
+      status: "run",
+      modules: {
+        "galvo/test_circle.py": {
+          status: "run",
+          name: "Circle tracking",
+          cases: {
+            test_sample: { status: "passed", name: "Prepare the sample", dialog_box: {} },
+            test_scope: { status: "run", name: "Connect the oscilloscope", dialog_box: {} },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const waitingAgain = {
+      status: "run",
+      modules: {
+        "galvo/test_circle.py": {
+          status: "run",
+          name: "Circle tracking",
+          cases: {
+            test_sample: { status: "passed", name: "Prepare the sample", dialog_box: {} },
+            test_scope: {
+              status: "run",
+              name: "Connect the oscilloscope",
+              dialog_box: {
+                dialog_text: "Plug channel A on pin 6.",
+                visible: true,
+                id: "dialog-2",
+                pass_fail: false,
+              },
+            },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const view = render(
+      <PanelProvider value={panelValue(waiting)}>
+        <DialogBoxHost />
+      </PanelProvider>,
+    );
+    const panel = screen.getByRole("complementary");
+    view.rerender(
+      <PanelProvider value={panelValue(working)}>
+        <DialogBoxHost />
+      </PanelProvider>,
+    );
+
+    view.rerender(
+      <PanelProvider value={panelValue(waitingAgain)}>
+        <DialogBoxHost />
+      </PanelProvider>,
+    );
+
+    expect(screen.getByRole("complementary")).toBe(panel);
+    expect(screen.getByRole("complementary")).toHaveTextContent(
+      "Plug channel A on pin 6.",
+    );
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  test(`given the test at work between two steps,
+ when the run ends,
+ then the panel closes`, () => {
+    const waiting = {
+      status: "run",
+      modules: {
+        "galvo/test_circle.py": {
+          status: "run",
+          name: "Circle tracking",
+          cases: {
+            test_sample: {
+              status: "run",
+              name: "Prepare the sample",
+              dialog_box: {
+                dialog_text: "Put the coupon under the objective.",
+                visible: true,
+                id: "dialog-1",
+                pass_fail: false,
+              },
+            },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const working = {
+      status: "run",
+      modules: {
+        "galvo/test_circle.py": {
+          status: "run",
+          name: "Circle tracking",
+          cases: {
+            test_sample: { status: "run", name: "Prepare the sample", dialog_box: {} },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const ended = {
+      status: "passed",
+      modules: {
+        "galvo/test_circle.py": {
+          status: "passed",
+          name: "Circle tracking",
+          cases: {
+            test_sample: { status: "passed", name: "Prepare the sample", dialog_box: {} },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const view = render(
+      <PanelProvider value={panelValue(waiting)}>
+        <DialogBoxHost />
+      </PanelProvider>,
+    );
+    view.rerender(
+      <PanelProvider value={panelValue(working)}>
+        <DialogBoxHost />
+      </PanelProvider>,
+    );
+
+    view.rerender(
+      <PanelProvider value={panelValue(ended)}>
+        <DialogBoxHost />
+      </PanelProvider>,
+    );
+
+    expect(screen.queryByRole("complementary")).toBeNull();
+  });
+
+  test(`given the panel open on a run whose end was never shown,
+ when the next run is at work, having asked nothing,
+ then the panel closes`, () => {
+    const waiting = {
+      status: "run",
+      start_time: 1797531527,
+      modules: {
+        "galvo/test_circle.py": {
+          status: "run",
+          name: "Circle tracking",
+          cases: {
+            test_sample: {
+              status: "run",
+              name: "Prepare the sample",
+              dialog_box: {
+                dialog_text: "Put the coupon under the objective.",
+                visible: true,
+                id: "dialog-1",
+                pass_fail: false,
+              },
+            },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const nextRun = {
+      status: "run",
+      start_time: 1797531999,
+      modules: {
+        "galvo/test_circle.py": {
+          status: "run",
+          name: "Circle tracking",
+          cases: {
+            test_draw: { status: "run", name: "Draw the circles", dialog_box: {} },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const view = render(
+      <PanelProvider value={panelValue(waiting)}>
+        <DialogBoxHost />
+      </PanelProvider>,
+    );
+
+    view.rerender(
+      <PanelProvider value={panelValue(nextRun)}>
+        <DialogBoxHost />
+      </PanelProvider>,
+    );
+
+    expect(screen.queryByRole("complementary")).toBeNull();
+  });
+
+  test(`given a run that has asked the operator nothing,
+ when one of its cases runs,
+ then the panel stays closed`, () => {
+    const working = {
+      status: "run",
+      modules: {
+        "galvo/test_circle.py": {
+          status: "run",
+          name: "Circle tracking",
+          cases: {
+            test_draw: { status: "run", name: "Draw the circles", dialog_box: {} },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+
+    render(
+      <PanelProvider value={panelValue(working)}>
+        <DialogBoxHost />
+      </PanelProvider>,
+    );
+
+    expect(screen.queryByRole("complementary")).toBeNull();
+  });
 });

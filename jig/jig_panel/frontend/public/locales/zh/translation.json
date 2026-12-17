@@ -207,7 +207,9 @@
     "resize": "调整面板大小",
     "hide": "隐藏面板",
     "showSteps": "显示 {{count}} 个步骤",
-    "hideSteps": "隐藏步骤"
+    "hideSteps": "隐藏步骤",
+    "working": "进行中",
+    "nothingToDo": "目前无需操作。"
   },
   "namespace": {
     "new": "新建命名空间",

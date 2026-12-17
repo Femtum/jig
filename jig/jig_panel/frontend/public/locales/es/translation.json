@@ -207,7 +207,9 @@
     "resize": "Cambiar el tamaño del panel",
     "hide": "Ocultar el panel",
     "showSteps": "Mostrar los {{count}} pasos",
-    "hideSteps": "Ocultar los pasos"
+    "hideSteps": "Ocultar los pasos",
+    "working": "En curso",
+    "nothingToDo": "Nada que hacer por ahora."
   },
   "namespace": {
     "new": "Nuevo espacio de nombres",
