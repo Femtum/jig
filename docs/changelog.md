@@ -9,6 +9,13 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
   `run_dialog_box` returns its stored photos with the other values. Until
   now a step that asked for ticks and photos took two dialogs, one after the
   other.
+* A **chart keeps the zoom** the operator set, in the page and full screen.
+  The panel reads the run again twice a second and handed Plotly a new
+  figure each time: every chart was redrawn at each reading, back to its
+  whole range within half a second of a zoom. A chart is now redrawn only
+  when what it draws changes, and keeps its view as long as its points are
+  the same, under another width for instance. The chart of another run
+  starts from its whole range, and a double click still brings it back.
 * `run_dialog_box` takes an empty `dialog_text` when the dialog has a
   `title_bar`: a step whose title says it all no longer repeats it as text.
 * A namespace value can be a **choice listed by the test project**:
