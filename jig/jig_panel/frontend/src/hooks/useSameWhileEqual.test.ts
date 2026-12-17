@@ -9,7 +9,7 @@ import { useSameWhileEqual } from "./useSameWhileEqual";
 describe("useSameWhileEqual", () => {
   test(`given a value holding the same content as the last one,
  when it is rendered again,
- then the last one is returned`, () => {
+ then the last one is returned, at the same revision`, () => {
     const first = [{ x_data: [0, 1], y_data: [0.2, 0.4], marker_name: "1 mm/s" }];
     const second = [{ x_data: [0, 1], y_data: [0.2, 0.4], marker_name: "1 mm/s" }];
     const view = renderHook((value) => useSameWhileEqual(value), {
@@ -18,12 +18,13 @@ describe("useSameWhileEqual", () => {
 
     view.rerender(second);
 
-    expect(view.result.current).toBe(first);
+    expect(view.result.current.value).toBe(first);
+    expect(view.result.current.revision).toBe(1);
   });
 
   test(`given a value whose content differs from the last one,
  when it is rendered again,
- then the new one is returned`, () => {
+ then the new one is returned, at the next revision`, () => {
     const first = [{ x_data: [0, 1], y_data: [0.2, 0.4], marker_name: "1 mm/s" }];
     const second = [{ x_data: [0, 1], y_data: [0.2, 0.5], marker_name: "1 mm/s" }];
     const view = renderHook((value) => useSameWhileEqual(value), {
@@ -32,12 +33,13 @@ describe("useSameWhileEqual", () => {
 
     view.rerender(second);
 
-    expect(view.result.current).toBe(second);
+    expect(view.result.current.value).toBe(second);
+    expect(view.result.current.revision).toBe(2);
   });
 
   test(`given a value that changed once,
  when the changed content comes again as another object,
- then the changed one is returned`, () => {
+ then the changed one is returned, at its revision`, () => {
     const first = [{ x_data: [0, 1], y_data: [0.2, 0.4], marker_name: "1 mm/s" }];
     const second = [{ x_data: [0, 1], y_data: [0.2, 0.5], marker_name: "1 mm/s" }];
     const third = [{ x_data: [0, 1], y_data: [0.2, 0.5], marker_name: "1 mm/s" }];
@@ -48,6 +50,7 @@ describe("useSameWhileEqual", () => {
 
     view.rerender(third);
 
-    expect(view.result.current).toBe(second);
+    expect(view.result.current.value).toBe(second);
+    expect(view.result.current.revision).toBe(2);
   });
 });

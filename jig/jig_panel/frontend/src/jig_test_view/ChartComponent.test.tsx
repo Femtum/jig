@@ -10,7 +10,7 @@ import ChartComponent from "./ChartComponent";
 
 interface DrawnFigure {
   data: Array<{ y: number[] }>;
-  layout: { uirevision: string; width: number };
+  layout: { uirevision: number; width: number };
   config: object;
 }
 
@@ -58,9 +58,9 @@ describe("ChartComponent", () => {
     expect(after.config).toBe(before.config);
   });
 
-  test(`given a chart whose points changed,
- when it is rendered again,
- then Plotly is handed the new points under the same view, so it keeps the zoom`, () => {
+  test(`given the chart of another run, with other points,
+ when it is rendered in place of the last one,
+ then Plotly is handed the new points under another view, so it shows them whole`, () => {
     const charts = [{ x_data: [0, 1, 2], y_data: [0.2, 0.4, 0.1], marker_name: "1 mm/s" }];
     const changed = [{ x_data: [0, 1, 2], y_data: [0.2, 0.4, 0.9], marker_name: "1 mm/s" }];
     const view = render(
@@ -78,8 +78,8 @@ describe("ChartComponent", () => {
 
     const after = lastFigure();
     expect(after.data[0].y).toEqual([0.2, 0.4, 0.9]);
-    expect(before.layout.uirevision).toBe("operator");
-    expect(after.layout.uirevision).toBe("operator");
+    expect(before.layout.uirevision).toBe(1);
+    expect(after.layout.uirevision).toBe(2);
   });
 
   test(`given a chart whose column got narrower,
@@ -103,6 +103,7 @@ describe("ChartComponent", () => {
     const after = lastFigure();
     expect(before.layout.width).toBe(600);
     expect(after.layout.width).toBe(400);
-    expect(after.layout.uirevision).toBe("operator");
+    expect(before.layout.uirevision).toBe(1);
+    expect(after.layout.uirevision).toBe(1);
   });
 });

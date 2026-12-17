@@ -143,9 +143,6 @@ const MARKER_SYMBOLS = [
   "diamond-tall",
 ];
 
-/** Unchanged from one redraw to the next: Plotly then keeps the zoom the operator set. */
-const KEPT_VIEW = "operator";
-
 const INLINE_PLOT_CONFIG = {
   displayModeBar: false,
   displaylogo: false,
@@ -160,11 +157,13 @@ const FULLSCREEN_PLOT_CONFIG = {
   modeBarButtonsToRemove: ["pan2d", "select2d", "lasso2d", "autoScale2d"],
 };
 
-interface ChartAxes {
+interface DrawnChart {
   xLabel?: string;
   yLabel?: string;
   chartType: string;
   equalAspect: boolean;
+  /** Changes with the points drawn. */
+  dataRevision: number;
 }
 
 /**
@@ -193,16 +192,18 @@ const axisType = (chartType: string, axis: "x" | "y") => {
  * @param {ChartFrame} frame - The frame to lay out in.
  * @param {number} titleFontSize - Title font size, in pixels.
  * @param {number} axisFontSize - Axis title font size, in pixels.
- * @param {ChartAxes} axes - The labels, scales and aspect of the axes.
+ * @param {DrawnChart} chart - The labels, scales and aspect of the axes, and the points' revision.
  * @returns {Record<string, unknown>} A Plotly layout.
  */
 const layoutIn = (
   frame: ChartFrame,
   titleFontSize: number,
   axisFontSize: number,
-  axes: ChartAxes,
+  chart: DrawnChart,
 ): Record<string, unknown> => ({
-  uirevision: KEPT_VIEW,
+  // Plotly keeps the operator's zoom through a redraw while this is unchanged:
+  // the same points keep their view, the chart of another run starts whole.
+  uirevision: chart.dataRevision,
   width: frame.width,
   height: frame.height,
   title: frame.title
@@ -218,25 +219,25 @@ const layoutIn = (
       }
     : undefined,
   xaxis: {
-    title: axes.xLabel
-      ? { text: axes.xLabel, font: { size: axisFontSize, weight: "bold" } }
+    title: chart.xLabel
+      ? { text: chart.xLabel, font: { size: axisFontSize, weight: "bold" } }
       : undefined,
-    type: axisType(axes.chartType, "x"),
+    type: axisType(chart.chartType, "x"),
     showgrid: true,
     gridcolor: CHART_CONSTANTS.COLORS.GRID,
     zeroline: false,
     automargin: true,
   },
   yaxis: {
-    title: axes.yLabel
-      ? { text: axes.yLabel, font: { size: axisFontSize, weight: "bold" } }
+    title: chart.yLabel
+      ? { text: chart.yLabel, font: { size: axisFontSize, weight: "bold" } }
       : undefined,
-    type: axisType(axes.chartType, "y"),
+    type: axisType(chart.chartType, "y"),
     showgrid: true,
     gridcolor: CHART_CONSTANTS.COLORS.GRID,
     zeroline: false,
     automargin: true,
-    ...equalAspectAxis(axes.equalAspect),
+    ...equalAspectAxis(chart.equalAspect),
   },
   showlegend: true,
   legend: {
@@ -305,7 +306,7 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
 
   // The wrapper redraws whenever it is handed another figure object, and a
   // redraw under the operator's hand drops what they are doing on the chart.
-  const series = useSameWhileEqual(charts);
+  const { value: series, revision: dataRevision } = useSameWhileEqual(charts);
 
   // Determine chart title and labels with fallback logic
   const chartTitle =
@@ -351,9 +352,18 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
         }),
         CHART_CONSTANTS.FONT_SIZES.TITLE,
         CHART_CONSTANTS.FONT_SIZES.AXIS,
-        { xLabel: xAxisLabel, yLabel: yAxisLabel, chartType, equalAspect },
+        { xLabel: xAxisLabel, yLabel: yAxisLabel, chartType, equalAspect, dataRevision },
       ),
-    [series, availableWidth, chartTitle, xAxisLabel, yAxisLabel, chartType, equalAspect],
+    [
+      series,
+      dataRevision,
+      availableWidth,
+      chartTitle,
+      xAxisLabel,
+      yAxisLabel,
+      chartType,
+      equalAspect,
+    ],
   );
 
   const fullScreenLayout = useMemo(
@@ -372,10 +382,11 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
         }),
         CHART_CONSTANTS.FONT_SIZES.MODAL_TITLE,
         CHART_CONSTANTS.FONT_SIZES.MODAL_AXIS,
-        { xLabel: xAxisLabel, yLabel: yAxisLabel, chartType, equalAspect },
+        { xLabel: xAxisLabel, yLabel: yAxisLabel, chartType, equalAspect, dataRevision },
       ),
     [
       series,
+      dataRevision,
       windowWidth,
       windowHeight,
       chartTitle,
