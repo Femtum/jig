@@ -3,20 +3,23 @@
 
 import * as React from "react";
 
-import { stepToShow, type ShownStep } from "@/lib/shownStep";
+import { stepToShow, type ShownOn, type ShownStep } from "@/lib/shownStep";
 import { usePanel } from "@/panel/PanelContext";
 
 import { StepPanel } from "./StepPanel";
 import type { TestRunI } from "./SuiteList";
 
 function useShownStep(run: TestRunI): ShownStep | null {
-  // The run document forgets a step once answered, so that the panel is open
-  // is remembered here.
-  const [shownModuleId, setShownModuleId] = React.useState<string | null>(null);
-  const step = stepToShow(run, shownModuleId);
-  const moduleId = step?.moduleId ?? null;
-  if (moduleId !== shownModuleId) {
-    setShownModuleId(moduleId);
+  // The run document forgets a step once answered, so that the panel is open,
+  // and on which run, is remembered here.
+  const [shownOn, setShownOn] = React.useState<ShownOn | null>(null);
+  const step = stepToShow(run, shownOn);
+  const nowOn = step && { runStartTime: run.start_time, moduleId: step.moduleId };
+  if (
+    nowOn?.runStartTime !== shownOn?.runStartTime ||
+    nowOn?.moduleId !== shownOn?.moduleId
+  ) {
+    setShownOn(nowOn);
   }
   return step;
 }

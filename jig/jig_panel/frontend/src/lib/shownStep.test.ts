@@ -13,6 +13,7 @@ describe("stepToShow", () => {
  then it is the step to answer`, () => {
     const run = {
       status: "run",
+      start_time: 1797531527,
       modules: {
         "galvo/test_circle.py": {
           status: "run",
@@ -32,9 +33,9 @@ describe("stepToShow", () => {
         },
       },
     } as unknown as TestRunI;
-    const shownModuleId = null;
+    const shownOn = null;
 
-    const step = stepToShow(run, shownModuleId);
+    const step = stepToShow(run, shownOn);
 
     expect(step).toEqual({
       state: "waiting",
@@ -55,6 +56,7 @@ describe("stepToShow", () => {
  then it is that case at work`, () => {
     const run = {
       status: "run",
+      start_time: 1797531527,
       modules: {
         "galvo/test_circle.py": {
           status: "run",
@@ -69,9 +71,9 @@ describe("stepToShow", () => {
         },
       },
     } as unknown as TestRunI;
-    const shownModuleId = "galvo/test_circle.py";
+    const shownOn = { runStartTime: 1797531527, moduleId: "galvo/test_circle.py" };
 
-    const step = stepToShow(run, shownModuleId);
+    const step = stepToShow(run, shownOn);
 
     expect(step).toEqual({
       state: "working",
@@ -85,6 +87,7 @@ describe("stepToShow", () => {
  then it is that case at work in its own section`, () => {
     const run = {
       status: "run",
+      start_time: 1797531527,
       modules: {
         "galvo/test_circle.py": {
           status: "passed",
@@ -110,9 +113,9 @@ describe("stepToShow", () => {
         },
       },
     } as unknown as TestRunI;
-    const shownModuleId = "galvo/test_circle.py";
+    const shownOn = { runStartTime: 1797531527, moduleId: "galvo/test_circle.py" };
 
-    const step = stepToShow(run, shownModuleId);
+    const step = stepToShow(run, shownOn);
 
     expect(step).toEqual({
       state: "working",
@@ -126,6 +129,7 @@ describe("stepToShow", () => {
  then it is the test at work in the section shown, on no case`, () => {
     const run = {
       status: "run",
+      start_time: 1797531527,
       modules: {
         "galvo/test_circle.py": {
           status: "run",
@@ -145,9 +149,9 @@ describe("stepToShow", () => {
         },
       },
     } as unknown as TestRunI;
-    const shownModuleId = "galvo/test_circle.py";
+    const shownOn = { runStartTime: 1797531527, moduleId: "galvo/test_circle.py" };
 
-    const step = stepToShow(run, shownModuleId);
+    const step = stepToShow(run, shownOn);
 
     expect(step).toEqual({
       state: "working",
@@ -161,6 +165,7 @@ describe("stepToShow", () => {
  then there is none`, () => {
     const run = {
       status: "run",
+      start_time: 1797531527,
       modules: {
         "galvo/test_circle.py": {
           status: "run",
@@ -175,9 +180,36 @@ describe("stepToShow", () => {
         },
       },
     } as unknown as TestRunI;
-    const shownModuleId = null;
+    const shownOn = null;
 
-    const step = stepToShow(run, shownModuleId);
+    const step = stepToShow(run, shownOn);
+
+    expect(step).toBeNull();
+  });
+
+  test(`given another run at work that has asked nothing, the panel open on the last run,
+ when the step to show is looked up,
+ then there is none`, () => {
+    const run = {
+      status: "run",
+      start_time: 1797531999,
+      modules: {
+        "galvo/test_circle.py": {
+          status: "run",
+          name: "Circle tracking",
+          cases: {
+            test_draw: {
+              status: "run",
+              name: "Draw the circles",
+              dialog_box: {},
+            },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const shownOn = { runStartTime: 1797531527, moduleId: "galvo/test_circle.py" };
+
+    const step = stepToShow(run, shownOn);
 
     expect(step).toBeNull();
   });
@@ -187,6 +219,7 @@ describe("stepToShow", () => {
  then there is none`, () => {
     const run = {
       status: "passed",
+      start_time: 1797531527,
       modules: {
         "galvo/test_circle.py": {
           status: "passed",
@@ -201,9 +234,9 @@ describe("stepToShow", () => {
         },
       },
     } as unknown as TestRunI;
-    const shownModuleId = "galvo/test_circle.py";
+    const shownOn = { runStartTime: 1797531527, moduleId: "galvo/test_circle.py" };
 
-    const step = stepToShow(run, shownModuleId);
+    const step = stepToShow(run, shownOn);
 
     expect(step).toBeNull();
   });
@@ -213,6 +246,7 @@ describe("stepToShow", () => {
  then there is none`, () => {
     const run = {
       status: "stopped",
+      start_time: 1797531527,
       modules: {
         "galvo/test_circle.py": {
           status: "run",
@@ -232,9 +266,9 @@ describe("stepToShow", () => {
         },
       },
     } as unknown as TestRunI;
-    const shownModuleId = "galvo/test_circle.py";
+    const shownOn = { runStartTime: 1797531527, moduleId: "galvo/test_circle.py" };
 
-    const step = stepToShow(run, shownModuleId);
+    const step = stepToShow(run, shownOn);
 
     expect(step).toBeNull();
   });

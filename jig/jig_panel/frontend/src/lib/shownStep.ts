@@ -25,6 +25,12 @@ export interface WorkingStep {
 
 export type ShownStep = WaitingStep | WorkingStep;
 
+/** What an open panel was last shown on. */
+export interface ShownOn {
+  runStartTime: number | undefined;
+  moduleId: string;
+}
+
 function findRunningCase(run: TestRunI): Omit<WorkingStep, "state"> | null {
   for (const [moduleId, module] of Object.entries(run.modules ?? {})) {
     for (const [caseId, testCase] of Object.entries(module.cases ?? {})) {
@@ -39,17 +45,14 @@ function findRunningCase(run: TestRunI): Omit<WorkingStep, "state"> | null {
 /**
  * What the step panel shows, null when it is closed.
  *
- * The panel opens on the first step a run waits on and stays until the run
+ * The panel opens on the first step a run waits on and stays until that run
  * ends: between two steps it tells what the test is doing, rather than
  * closing and opening again.
  * @param {TestRunI} run - The live run document.
- * @param {string | null} shownModuleId - The module the panel shows, null while closed.
+ * @param {ShownOn | null} shownOn - What the panel shows, null while closed.
  * @returns {ShownStep | null} The step to show.
  */
-export function stepToShow(
-  run: TestRunI,
-  shownModuleId: string | null,
-): ShownStep | null {
+export function stepToShow(run: TestRunI, shownOn: ShownOn | null): ShownStep | null {
   if (run.status !== RUNNING) {
     return null;
   }
@@ -57,11 +60,11 @@ export function stepToShow(
   if (pending) {
     return { state: "waiting", ...pending };
   }
-  if (shownModuleId === null) {
+  if (shownOn === null || shownOn.runStartTime !== run.start_time) {
     return null;
   }
   return {
     state: "working",
-    ...(findRunningCase(run) ?? { moduleId: shownModuleId, runningCase: null }),
+    ...(findRunningCase(run) ?? { moduleId: shownOn.moduleId, runningCase: null }),
   };
 }

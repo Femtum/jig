@@ -315,6 +315,59 @@ describe("DialogBoxHost", () => {
     expect(screen.queryByRole("complementary")).toBeNull();
   });
 
+  test(`given the panel open on a run whose end was never shown,
+ when the next run is at work, having asked nothing,
+ then the panel closes`, () => {
+    const waiting = {
+      status: "run",
+      start_time: 1797531527,
+      modules: {
+        "galvo/test_circle.py": {
+          status: "run",
+          name: "Circle tracking",
+          cases: {
+            test_sample: {
+              status: "run",
+              name: "Prepare the sample",
+              dialog_box: {
+                dialog_text: "Put the coupon under the objective.",
+                visible: true,
+                id: "dialog-1",
+                pass_fail: false,
+              },
+            },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const nextRun = {
+      status: "run",
+      start_time: 1797531999,
+      modules: {
+        "galvo/test_circle.py": {
+          status: "run",
+          name: "Circle tracking",
+          cases: {
+            test_draw: { status: "run", name: "Draw the circles", dialog_box: {} },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const view = render(
+      <PanelProvider value={panelValue(waiting)}>
+        <DialogBoxHost />
+      </PanelProvider>,
+    );
+
+    view.rerender(
+      <PanelProvider value={panelValue(nextRun)}>
+        <DialogBoxHost />
+      </PanelProvider>,
+    );
+
+    expect(screen.queryByRole("complementary")).toBeNull();
+  });
+
   test(`given a run that has asked the operator nothing,
  when one of its cases runs,
  then the panel stays closed`, () => {
