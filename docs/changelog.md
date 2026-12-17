@@ -4,6 +4,11 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
 
 ## Unreleased
 
+* Fix a test case failing on Windows with `PermissionError: [WinError 5]
+  Access is denied` when the JSON storage wrote its state. Windows refuses to
+  replace a file another process holds open, which the panel does each time
+  it reads the state, and an antivirus after each write. The write now waits
+  for the file, two seconds at most.
 * A **form can take photos**: `PhotoField` puts the photo buttons and the
   phone QR code of `PhotoWidget` among the fields of a `FormWidget`, and
   `run_dialog_box` returns its stored photos with the other values. Until
