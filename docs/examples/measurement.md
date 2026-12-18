@@ -14,6 +14,33 @@ The code for this example can be seen inside the jig package
 3. Modify the files described below.
 4. Launch `jig run measurement`.
 
+### A measurement kept but not shown
+
+A case that already tells its result in a message or a chart can keep its
+numbers as measurements, for the report and the storage, without a tag for
+each in the panel: `is_shown_in_panel=False`.
+
+```python
+set_case_measurement(
+    NumericMeasurement(
+        name="Pulse rate",
+        value=99.8,
+        unit="kHz",
+        operation=CompOp.GELE,
+        lower_limit=99,
+        upper_limit=101,
+        is_shown_in_panel=False,
+    )
+)
+```
+
+As for any measurement, the case passes or fails on what the test asserts,
+usually its `result`: the flag changes only the panel. A measurement that fails is shown in the panel
+whatever `is_shown_in_panel` says, so a failure cannot go unseen. The run
+document, the storage, the PDF report and the run archive keep every
+measurement, shown or not. `measurement_display = false` in `jig.toml` still
+hides every measurement of every test.
+
 ### test_1.py
 
 ```python

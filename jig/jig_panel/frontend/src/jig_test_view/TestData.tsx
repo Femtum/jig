@@ -7,6 +7,7 @@ import Plot from "react-plotly.js";
 import { Dialog, Classes } from "@blueprintjs/core";
 import ChartComponent from "./ChartComponent";
 import type { CasePhoto } from "@/lib/casePhotos";
+import { panelMeasurements, type Measurement } from "@/lib/caseMeasurements";
 import { CasePhotos } from "./CasePhotos";
 import { withTranslation, WithTranslation } from "react-i18next";
 
@@ -18,18 +19,6 @@ import {
   type ChartSeries,
   type SeriesStyle,
 } from "@/lib/chartSeries";
-
-interface Measurement {
-  name?: string;
-  result?: boolean;
-  type: string;
-  value: number | string;
-  unit?: string;
-  comparison_value?: number | string;
-  operation?: string;
-  lower_limit?: number;
-  upper_limit?: number;
-}
 
 /**
  * Interface representing chart data structure for test results
@@ -499,18 +488,18 @@ export function TestData(props: Readonly<Props>): React.ReactElement {
     autosize: true,
   };
 
+  const shownMeasurements = panelMeasurements(props.measurements ?? []);
+
   return (
     <div className="test-data" style={{ width: "100%" }}>
       {props.photos && props.photos.length > 0 && (
         <CasePhotos photos={props.photos} caseName={props.caseName} />
       )}
-      {/* Render measurements first */}
       {props.measurementDisplay !== false &&
-        props.measurements &&
-        props.measurements.length > 0 && (
+        shownMeasurements.length > 0 && (
           <div style={{ marginBottom: "10px" }}>
             {_.map(
-              props.measurements,
+              shownMeasurements,
               (measurement: Measurement, index: number) => {
                 const intent =
                   measurement.result === true

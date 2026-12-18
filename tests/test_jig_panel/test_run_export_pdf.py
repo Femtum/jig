@@ -225,6 +225,58 @@ def test_given_a_long_failure_when_reported_then_it_is_cut_and_the_archive_named
     assert "Ending" not in text
 
 
+def test_given_a_measurement_hidden_from_the_panel_when_reported_then_it_is_printed():
+    document = {
+        "_id": "1796156919811",
+        "_rev": "1",
+        "name": "Bench",
+        "status": "passed",
+        "start_time": 1796156628,
+        "stop_time": 1796156918,
+        "test_stand": {"timezone": "America/Toronto"},
+        "dut": {},
+        "process": {},
+        "modules": {
+            "laser/test_pulses": {
+                "name": "Pulse emission",
+                "status": "passed",
+                "group": "main",
+                "start_time": 1796156628,
+                "stop_time": 1796156743,
+                "cases": {
+                    "test_rate": {
+                        "name": "Rate",
+                        "status": "passed",
+                        "group": "main",
+                        "start_time": 1796156742,
+                        "stop_time": 1796156743,
+                        "measurements": [
+                            {
+                                "type": "numeric",
+                                "name": "Pulse rate",
+                                "value": 99.8,
+                                "unit": "kHz",
+                                "operation": "gele",
+                                "lower_limit": 99,
+                                "upper_limit": 101,
+                                "result": True,
+                                "is_shown_in_panel": False,
+                            },
+                        ],
+                    },
+                },
+            },
+        },
+    }
+    report = ResultRunStore.model_validate(document)
+    generated_at = datetime(2026, 12, 3, 16, 40, tzinfo=timezone.utc)
+
+    pdf = build_run_pdf(report, lambda _photo_id: None, generated_at)
+
+    lines = PdfReader(io.BytesIO(pdf)).pages[0].extract_text().splitlines()
+    assert "Pulse rate 99.8 kHz 99 ≤ x ≤ 101 passed" in lines
+
+
 def test_given_a_phone_photo_stored_sideways_when_reported_then_it_is_printed_upright(
     tmp_path: Path,
 ):

@@ -1236,6 +1236,46 @@ def test_string_measurement(pytester: Pytester, jig_opts: list[str]):
     result.assert_outcomes(passed=1)
 
 
+def test_measurement_hidden_from_the_panel_is_kept_in_the_run(
+    pytester: Pytester, jig_opts: list[str]
+):
+    pytester.makepyfile(
+        f"""
+        {func_test_header}
+        def test_measurement(request):
+            node = NodeInfo(request.node)
+            measurement = jig.NumericMeasurement(
+                name="Pulse rate",
+                value=97.0,
+                unit="kHz",
+                operation=jig.ComparisonOperation.GELE,
+                lower_limit=99,
+                upper_limit=101,
+                is_shown_in_panel=False,
+            )
+
+            index = jig.set_case_measurement(measurement)
+
+            report = jig.get_current_report()
+            stored = report.modules[node.module_id].cases[node.case_id].measurements[index]
+            assert stored.model_dump(mode="json") == {{
+                "type": "numeric",
+                "name": "Pulse rate",
+                "operation": "gele",
+                "result": False,
+                "is_shown_in_panel": False,
+                "value": 97.0,
+                "unit": "kHz",
+                "comparison_value": None,
+                "lower_limit": 99,
+                "upper_limit": 101,
+            }}
+    """,
+    )
+    result = pytester.runpytest(*jig_opts)
+    result.assert_outcomes(passed=1)
+
+
 def test_set_case_chart(pytester: Pytester, jig_opts: list[str]):
     pytester.makepyfile(
         f"""
