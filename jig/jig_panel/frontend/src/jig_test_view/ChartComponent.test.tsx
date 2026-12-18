@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Everypin
 // GNU General Public License v3.0 (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
 
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import i18n from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
@@ -12,6 +12,11 @@ interface DrawnFigure {
   data: Array<{ y: number[] }>;
   layout: { uirevision: number; width: number };
   config: object;
+}
+
+interface FullScreenFigure {
+  layout: { width: number; height: number };
+  config: { displayModeBar: boolean };
 }
 
 const { Plot } = vi.hoisted(() => ({
@@ -31,6 +36,7 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup();
   Plot.mockClear();
+  vi.restoreAllMocks();
 });
 
 describe("ChartComponent", () => {
@@ -105,5 +111,93 @@ describe("ChartComponent", () => {
     expect(after.layout.width).toBe(400);
     expect(before.layout.uirevision).toBe(1);
     expect(after.layout.uirevision).toBe(1);
+  });
+
+  test(`given a full-screen view left 642 by 624 px beside the step panel,
+ when the chart is opened in full screen,
+ then Plotly draws it 642 by 624 px, not after the whole window`, () => {
+    const charts = [{ x_data: [0, 1, 2], y_data: [0.2, 0.4, 0.1], marker_name: "1 mm/s" }];
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(642);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(624);
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ChartComponent charts={charts} title="Circle" containerWidth={600} />
+      </I18nextProvider>,
+    );
+
+    fireEvent.click(screen.getByTitle("chart.fullscreenButton"));
+
+    const fullScreen = Plot.mock.calls
+      .map(([figure]) => figure as FullScreenFigure)
+      .filter((figure) => figure.config.displayModeBar)
+      .at(-1);
+    expect([fullScreen?.layout.width, fullScreen?.layout.height]).toEqual([642, 624]);
+  });
+
+  test(`given the chart open in full screen,
+ when the operator moves to an answer of the step panel beside it,
+ then the answer keeps the focus`, async () => {
+    const charts = [{ x_data: [0, 1, 2], y_data: [0.2, 0.4, 0.1], marker_name: "1 mm/s" }];
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ChartComponent charts={charts} title="Circle" containerWidth={600} />
+        <aside>
+          <input aria-label="Measured power" />
+        </aside>
+      </I18nextProvider>,
+    );
+    fireEvent.click(screen.getByTitle("chart.fullscreenButton"));
+    await act(() => new Promise((frame) => requestAnimationFrame(frame)));
+    const answer = screen.getByLabelText("Measured power");
+
+    await act(async () => {
+      answer.focus();
+      await new Promise((frame) => requestAnimationFrame(frame));
+    });
+
+    expect(answer).toHaveFocus();
+  });
+
+  test(`given the chart open in full screen,
+ when the header, the page behind and the step panel are reached,
+ then the header and the page are out of reach and the step panel is not`, () => {
+    const charts = [{ x_data: [0, 1, 2], y_data: [0.2, 0.4, 0.1], marker_name: "1 mm/s" }];
+    render(
+      <I18nextProvider i18n={i18n}>
+        <header id="panel-header" data-testid="header" />
+        <div id="panel-page" data-testid="page">
+          <ChartComponent charts={charts} title="Circle" containerWidth={600} />
+        </div>
+        <aside data-testid="step panel" />
+      </I18nextProvider>,
+    );
+
+    fireEvent.click(screen.getByTitle("chart.fullscreenButton"));
+
+    expect(screen.getByTestId("header")).toHaveAttribute("inert");
+    expect(screen.getByTestId("page")).toHaveAttribute("inert");
+    expect(screen.getByTestId("step panel")).not.toHaveAttribute("inert");
+  });
+
+  test(`given the chart open in full screen,
+ when it is closed,
+ then the header and the page behind are in reach again`, () => {
+    const charts = [{ x_data: [0, 1, 2], y_data: [0.2, 0.4, 0.1], marker_name: "1 mm/s" }];
+    render(
+      <I18nextProvider i18n={i18n}>
+        <header id="panel-header" data-testid="header" />
+        <div id="panel-page" data-testid="page">
+          <ChartComponent charts={charts} title="Circle" containerWidth={600} />
+        </div>
+        <aside data-testid="step panel" />
+      </I18nextProvider>,
+    );
+    fireEvent.click(screen.getByTitle("chart.fullscreenButton"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(screen.getByTestId("header")).not.toHaveAttribute("inert");
+    expect(screen.getByTestId("page")).not.toHaveAttribute("inert");
+    expect(screen.getByTestId("step panel")).not.toHaveAttribute("inert");
   });
 });

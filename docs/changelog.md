@@ -4,6 +4,15 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
 
 ## Unreleased
 
+* A **chart opened in full screen sits beside the step panel** instead of
+  under it. The full-screen view was laid out on the whole window, below the
+  docked panel: the panel hid the right of the chart, its close button with
+  it, while the buttons of the chart in the page showed through. It now
+  takes the room left of the panel, and the whole window once the panel is
+  hidden; when a step comes and the panel opens again, the chart narrows to
+  stay beside it. The panel stays reachable meanwhile: a step that arrives
+  is in sight and takes the keyboard, and "Stop the run" can be pressed,
+  without closing the chart.
 * A **measurement can be kept out of the panel**:
   `NumericMeasurement(..., is_shown_in_panel=False)`, and the same for
   `StringMeasurement`. The case view draws no tag for it, but the run

@@ -1,11 +1,13 @@
 // Copyright (c) 2025 Everypin
 // GNU General Public License v3.0 (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
 
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { Dialog, Button, Classes } from "@blueprintjs/core";
 import Plot from "react-plotly.js";
 import { withTranslation, WithTranslation } from "react-i18next";
 
+import { useElementSize } from "@/hooks/useElementSize";
+import { useInertPage } from "@/hooks/useInertPage";
 import { useSameWhileEqual } from "@/hooks/useSameWhileEqual";
 import {
   TITLE_PADDING,
@@ -19,8 +21,8 @@ import {
   type ChartSeries,
 } from "@/lib/chartSeries";
 
-/** Header and padding of the fullscreen dialog around its chart, in pixels. */
-const MODAL_CHROME_HEIGHT = 70;
+/** On the portal of the full-screen chart, read by the page's stylesheet. */
+export const CHART_FULL_SCREEN_CLASS = "chart-full-screen";
 
 /**
  * Interface representing chart data structure
@@ -74,7 +76,6 @@ interface ChartComponentProps extends WithTranslation {
  * @property {number} BORDER_RADIUS - Border radius for chart container
  * @property {number} PADDING - Internal padding for chart container
  * @property {Object} MARGIN - Plotly chart margin padding
- * @property {number} MODAL_SIZE - Size ratio for fullscreen modal (0-1)
  * @property {Object} MARKER - Marker styling configuration
  * @property {number} LINE_WIDTH - Line width for chart series
  * @property {Object} FONT_SIZES - Font size configuration for different elements
@@ -89,7 +90,6 @@ const CHART_CONSTANTS = {
   MARGIN: {
     PAD: 4,
   },
-  MODAL_SIZE: 0.9,
   MARKER: {
     SIZE: 8,
     LINE_WIDTH: 1,
@@ -275,34 +275,18 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
   t,
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [measuredWidth, setMeasuredWidth] = useState(0);
-
-  /**
-   * Follows the width of the chart's own container, so the plot fills the
-   * column it is in whatever the table measured for it, and keeps up when
-   * the column is resized or a section is unfolded.
-   */
-  useEffect(() => {
-    const element = containerRef.current;
-    if (!element) {
-      return undefined;
-    }
-    const measure = () => setMeasuredWidth(element.clientWidth);
-    measure();
-    if (typeof ResizeObserver === "undefined") {
-      window.addEventListener("resize", measure);
-      return () => window.removeEventListener("resize", measure);
-    }
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [isCollapsed]);
+  // The plot fills the column it is in, whatever the table measured for it,
+  // and the dialog body, which leaves room for the step panel when it is open.
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const [fullScreenBody, setFullScreenBody] = useState<HTMLDivElement | null>(null);
+  const measuredWidth = useElementSize(container).width;
+  const fullScreenSize = useElementSize(fullScreenBody);
+  // Without Blueprint's focus trap, which would also hold the step panel out
+  // of reach, the page under the backdrop must not take the keyboard either.
+  useInertPage(isModalOpen);
 
   const availableWidth =
     (measuredWidth || containerWidth || 0) - 2 * CHART_CONSTANTS.PADDING;
-  const windowWidth = window.innerWidth;
-  const windowHeight = window.innerHeight;
 
   // The wrapper redraws whenever it is handed another figure object, and a
   // redraw under the operator's hand drops what they are doing on the chart.
@@ -370,8 +354,8 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
     () =>
       layoutIn(
         frameChart({
-          width: windowWidth * CHART_CONSTANTS.MODAL_SIZE - 2 * CHART_CONSTANTS.PADDING,
-          height: windowHeight * CHART_CONSTANTS.MODAL_SIZE - MODAL_CHROME_HEIGHT,
+          width: fullScreenSize.width,
+          height: fullScreenSize.height,
           equalAspect,
           series,
           title: chartTitle,
@@ -387,8 +371,7 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
     [
       series,
       dataRevision,
-      windowWidth,
-      windowHeight,
+      fullScreenSize,
       chartTitle,
       xAxisLabel,
       yAxisLabel,
@@ -424,9 +407,11 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
   return (
     <>
       <div
-        ref={containerRef}
+        ref={setContainer}
         style={{
           position: "relative",
+          // Keeps the controls' z-index inside the chart, under any overlay.
+          isolation: "isolate",
           border: `1px solid ${CHART_CONSTANTS.COLORS.BORDER}`,
           padding: `${CHART_CONSTANTS.PADDING}px`,
           borderRadius: `${CHART_CONSTANTS.BORDER_RADIUS}px`,
@@ -466,32 +451,41 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
         </div>
       </div>
 
+      {/* Under the step panel, beside it: the operator can still answer a
+          step, or stop the run, while the chart is open. */}
       <Dialog
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={chartTitle}
-        className="chart-modal"
+        portalClassName={CHART_FULL_SCREEN_CLASS}
+        enforceFocus={false}
         style={{
-          width: "90vw",
+          width: "90%",
           height: "90vh",
           padding: `${CHART_CONSTANTS.PADDING}px`,
           boxSizing: "border-box",
         }}
       >
         <div
+          ref={setFullScreenBody}
           className={Classes.DIALOG_BODY}
           style={{
             height: "calc(100% - 50px)",
             padding: "0",
             margin: "0",
+            // A plot is never narrower than chartLayout's minimum: beside a
+            // panel widened on a small window it scrolls rather than spill.
+            overflow: "auto",
           }}
         >
-          <Plot
-            data={plotData}
-            layout={fullScreenLayout}
-            config={FULLSCREEN_PLOT_CONFIG}
-            style={{ display: "block", margin: "0 auto" }}
-          />
+          {fullScreenSize.width > 0 && (
+            <Plot
+              data={plotData}
+              layout={fullScreenLayout}
+              config={FULLSCREEN_PLOT_CONFIG}
+              style={{ display: "block", margin: "0 auto" }}
+            />
+          )}
         </div>
       </Dialog>
     </>
