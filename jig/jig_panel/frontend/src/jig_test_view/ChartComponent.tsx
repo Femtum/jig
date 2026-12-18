@@ -7,6 +7,7 @@ import Plot from "react-plotly.js";
 import { withTranslation, WithTranslation } from "react-i18next";
 
 import { useElementSize } from "@/hooks/useElementSize";
+import { useInertPage } from "@/hooks/useInertPage";
 import { useSameWhileEqual } from "@/hooks/useSameWhileEqual";
 import {
   TITLE_PADDING,
@@ -280,6 +281,9 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
   const [fullScreenBody, setFullScreenBody] = useState<HTMLDivElement | null>(null);
   const measuredWidth = useElementSize(container).width;
   const fullScreenSize = useElementSize(fullScreenBody);
+  // Without Blueprint's focus trap, which would also hold the step panel out
+  // of reach, the page under the backdrop must not take the keyboard either.
+  useInertPage(isModalOpen);
 
   const availableWidth =
     (measuredWidth || containerWidth || 0) - 2 * CHART_CONSTANTS.PADDING;
@@ -469,6 +473,9 @@ const ChartComponent: React.FC<ChartComponentProps> = ({
             height: "calc(100% - 50px)",
             padding: "0",
             margin: "0",
+            // A plot is never narrower than chartLayout's minimum: beside a
+            // panel widened on a small window it scrolls rather than spill.
+            overflow: "auto",
           }}
         >
           {fullScreenSize.width > 0 && (

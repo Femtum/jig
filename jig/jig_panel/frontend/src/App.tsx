@@ -52,6 +52,7 @@ import TestsPage from "@/pages/TestsPage";
 import StartStopButton from "./button/StartStop";
 import { TestRunI } from "./jig_test_view/SuiteList";
 import DialogBoxHost from "./jig_test_view/DialogBoxHost";
+import { PAGE_ID } from "./hooks/useInertPage";
 import OperatorMessageHost from "./jig_test_view/OperatorMessageHost";
 import TestStatus from "./jig_test_view/TestStatus";
 import ReloadAlert from "./restart_alert/RestartAlert";
@@ -762,18 +763,20 @@ function App({ syncDocumentId }: { syncDocumentId: string }): JSX.Element {
 
     return (
       <PanelProvider value={panelValue}>
-        <Routes>
-          <Route path="/" element={<TestsPage />} />
-          <Route path="/group/*" element={<GroupPage />} />
-          {historyEnabled ? (
-            <Route path="/results" element={<ResultsPage />}>
-              <Route path=":runId" element={<RunDetailPage />} />
-            </Route>
-          ) : (
-            <Route path="/results/*" element={<Navigate to="/" replace />} />
-          )}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <div id={PAGE_ID}>
+          <Routes>
+            <Route path="/" element={<TestsPage />} />
+            <Route path="/group/*" element={<GroupPage />} />
+            {historyEnabled ? (
+              <Route path="/results" element={<ResultsPage />}>
+                <Route path=":runId" element={<RunDetailPage />} />
+              </Route>
+            ) : (
+              <Route path="/results/*" element={<Navigate to="/" replace />} />
+            )}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </div>
         <DialogBoxHost />
         <OperatorMessageHost />
       </PanelProvider>
