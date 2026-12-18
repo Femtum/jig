@@ -159,11 +159,12 @@ describe("ChartComponent", () => {
   });
 
   test(`given the chart open in full screen,
- when the page behind and the step panel are reached,
- then the page is out of reach and the step panel is not`, () => {
+ when the header, the page behind and the step panel are reached,
+ then the header and the page are out of reach and the step panel is not`, () => {
     const charts = [{ x_data: [0, 1, 2], y_data: [0.2, 0.4, 0.1], marker_name: "1 mm/s" }];
     render(
       <I18nextProvider i18n={i18n}>
+        <header id="panel-header" data-testid="header" />
         <div id="panel-page" data-testid="page">
           <ChartComponent charts={charts} title="Circle" containerWidth={600} />
         </div>
@@ -173,25 +174,30 @@ describe("ChartComponent", () => {
 
     fireEvent.click(screen.getByTitle("chart.fullscreenButton"));
 
+    expect(screen.getByTestId("header")).toHaveAttribute("inert");
     expect(screen.getByTestId("page")).toHaveAttribute("inert");
     expect(screen.getByTestId("step panel")).not.toHaveAttribute("inert");
   });
 
   test(`given the chart open in full screen,
  when it is closed,
- then the page behind is in reach again`, () => {
+ then the header and the page behind are in reach again`, () => {
     const charts = [{ x_data: [0, 1, 2], y_data: [0.2, 0.4, 0.1], marker_name: "1 mm/s" }];
     render(
       <I18nextProvider i18n={i18n}>
+        <header id="panel-header" data-testid="header" />
         <div id="panel-page" data-testid="page">
           <ChartComponent charts={charts} title="Circle" containerWidth={600} />
         </div>
+        <aside data-testid="step panel" />
       </I18nextProvider>,
     );
     fireEvent.click(screen.getByTitle("chart.fullscreenButton"));
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
+    expect(screen.getByTestId("header")).not.toHaveAttribute("inert");
     expect(screen.getByTestId("page")).not.toHaveAttribute("inert");
+    expect(screen.getByTestId("step panel")).not.toHaveAttribute("inert");
   });
 });
