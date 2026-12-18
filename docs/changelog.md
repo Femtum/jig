@@ -4,6 +4,17 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
 
 ## Unreleased
 
+* A **measurement can be kept out of the panel**:
+  `NumericMeasurement(..., is_shown_in_panel=False)`, and the same for
+  `StringMeasurement`. The case view draws no tag for it, but the run
+  document, the storage, the PDF report and the run archive keep it as any
+  other, so its values can still be trended. A hidden measurement that fails
+  is drawn all the same, as the red tag of any failed measurement: hiding a
+  failure would defeat the test. A case that tells its result in a sentence
+  or a chart can now keep its judged numbers without a wall of tags. Until
+  now every measurement was a tag, and the only switch was
+  `measurement_display` in `jig.toml`, which hides those of every test and
+  still does. The flag defaults to `True`: existing tests are unchanged.
 * The **step panel stays open from one step to the next**: once a run has
   asked the operator something, the panel stays docked until the run ends.
   Between two steps it names the case at work, with nothing to answer, and

@@ -33,6 +33,7 @@ import {
   type FoldState,
   type NodeActivity,
 } from "@/lib/foldState";
+import { panelMeasurements, type Measurement } from "@/lib/caseMeasurements";
 import {
   isRunInFlight,
   toDisplayStatus,
@@ -122,18 +123,6 @@ export interface DialogBoxProps {
   html?: HTMLInfo;
   pass_fail: boolean;
   button_text?: string[];
-}
-
-interface Measurement {
-  name?: string;
-  result?: boolean;
-  type: string;
-  value: number | string;
-  unit?: string;
-  comparison_value?: number | string;
-  operation?: string;
-  lower_limit?: number;
-  upper_limit?: number;
 }
 
 /**
@@ -629,8 +618,8 @@ export class TestSuite extends React.Component<Props, State> {
     const runningCaseGrew =
       sameRunningCase &&
       !!runningCase &&
-      ((runningCase.measurements?.length ?? 0) >
-        (prevRunningCase!.measurements?.length ?? 0) ||
+      (panelMeasurements(runningCase.measurements ?? []).length >
+        panelMeasurements(prevRunningCase!.measurements ?? []).length ||
         (runningCase.msg?.length ?? 0) >
           (prevRunningCase!.msg?.length ?? 0));
 

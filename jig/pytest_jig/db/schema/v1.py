@@ -150,6 +150,7 @@ class IBaseMeasurement(BaseModel, ABC):
     name: str | None = Field(default=None)
     operation: CompOp | None = Field(default=None)
     result: bool | None = Field(default_factory=lambda: None)
+    is_shown_in_panel: bool = Field(default=True)
 
 
 class NumericMeasurement(IBaseMeasurement):

@@ -35,6 +35,9 @@ class NumericMeasurement(NumericMeasurementModel):
         comparison_value (int | float | None): The value to compare against.
         lower_limit (int | float | None): The lower limit for range operations.
         upper_limit (int | float | None): The upper limit for range operations.
+        is_shown_in_panel (bool): False keeps the measurement off the panel's
+            case view while it does not fail; a failed one is shown all the
+            same. The run document, the storage and the report keep it.
     """
 
     @model_validator(mode="after")
@@ -109,6 +112,9 @@ class StringMeasurement(StringMeasurementModel):
         name (str | None): The name of the measurement.
         operation (CompOp | None): The comparison operation to apply.
         comparison_value (str | None): The value to compare against.
+        is_shown_in_panel (bool): False keeps the measurement off the panel's
+            case view while it does not fail; a failed one is shown all the
+            same. The run document, the storage and the report keep it.
     """
 
     @model_validator(mode="after")

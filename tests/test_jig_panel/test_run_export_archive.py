@@ -168,6 +168,65 @@ def test_given_measurements_when_archived_then_the_run_and_the_case_list_them():
         ]
 
 
+def test_given_a_measurement_hidden_from_the_panel_when_archived_then_it_is_listed():
+    document = {
+        "_id": "1796156919811",
+        "name": "Bench",
+        "status": "passed",
+        "start_time": 1796156628,
+        "stop_time": 1796156918,
+        "test_stand": {"timezone": "America/Toronto"},
+        "dut": {},
+        "process": {},
+        "modules": {
+            "laser/test_pulses": {
+                "name": "Pulse emission",
+                "status": "passed",
+                "group": "main",
+                "start_time": 1796156628,
+                "stop_time": 1796156743,
+                "cases": {
+                    "test_rate": {
+                        "name": "Rate",
+                        "status": "passed",
+                        "group": "main",
+                        "start_time": 1796156742,
+                        "stop_time": 1796156743,
+                        "measurements": [
+                            {
+                                "type": "numeric",
+                                "name": "Pulse rate",
+                                "value": 99.8,
+                                "unit": "kHz",
+                                "operation": "gele",
+                                "lower_limit": 99,
+                                "upper_limit": 101,
+                                "result": True,
+                                "is_shown_in_panel": False,
+                            },
+                        ],
+                    },
+                },
+            },
+        },
+    }
+    run = StoredRun(
+        report=ResultRunStore.model_validate({"_rev": "1", **document}),
+        document=document,
+    )
+    destination = io.BytesIO()
+
+    write_run_archive(run, destination, lambda _photo_id: None)
+
+    with zipfile.ZipFile(destination) as archive:
+        assert archive.read(
+            "Bench_20261201-152348/01_Pulse_emission/01_Rate/measurements.csv",
+        ).decode("utf-8-sig").splitlines() == [
+            "name,value,unit,operation,comparison_value,lower_limit,upper_limit,result",
+            "Pulse rate,99.8,kHz,gele,,99,101,passed",
+        ]
+
+
 def test_given_a_chart_and_attached_data_when_archived_then_each_is_a_case_file():
     document = {
         "_id": "1796156919811",
