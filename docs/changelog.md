@@ -24,6 +24,16 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
   now every measurement was a tag, and the only switch was
   `measurement_display` in `jig.toml`, which hides those of every test and
   still does. The flag defaults to `True`: existing tests are unchanged.
+* With JSON storage the panel **no longer downloads every stored run again
+  and again**. It polled the finished runs every 5 s, each whole, charts
+  included: with runs that store oscilloscope traces, several megabytes per
+  poll, growing with every run. It also read the run in progress twice a
+  second even when nothing had changed. Now the history list gets a summary
+  of each run (name, status, times, serial number) and a run's document is
+  fetched when it is opened. Both polls send back the tag (`ETag`) of what
+  the panel holds, and the server answers 304, with no body, while none of
+  their files changed. `GET /api/json_data/{id}` gives one stored document.
+  The documents stored are unchanged; CouchDB storage works as before.
 * The **step panel stays open from one step to the next**: once a run has
   asked the operator something, the panel stays docked until the run ends.
   Between two steps it names the case at work, with nothing to answer, and

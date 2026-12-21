@@ -24,6 +24,8 @@ describe("useStorageData with JSON storage", () => {
       { _id: "live", start_time: 100, stop_time: 160 },
     ];
     const fetchMock = vi.fn(async (url: string) => ({
+      status: 200,
+      headers: new Headers(),
       json: async () => {
         if (url === "/api/storage_type") return { storage_type: "json" };
         if (url === "/api/json_data?scope=all") return { rows: [] };
@@ -56,6 +58,8 @@ describe("useStorageData with JSON storage", () => {
       { _id: "live", start_time: 100 },
     ];
     const fetchMock = vi.fn(async (url: string) => ({
+      status: 200,
+      headers: new Headers(),
       json: async () => {
         if (url === "/api/storage_type") return { storage_type: "json" };
         if (url === "/api/json_data?scope=all") return { rows: [] };
@@ -103,6 +107,8 @@ describe("useStorageData with JSON storage", () => {
       { _id: "live", start_time: 100, stop_time: 160 },
     ];
     const fetchMock = vi.fn(async (url: string) => ({
+      status: 200,
+      headers: new Headers(),
       json: async () => {
         if (url === "/api/storage_type") return { storage_type: "json" };
         if (url === "/api/json_data?scope=all") return historyAnswers.shift();
@@ -178,6 +184,8 @@ describe("useStorageData with JSON storage", () => {
       }),
     ];
     const fetchMock = vi.fn(async (url: string) => ({
+      status: 200,
+      headers: new Headers(),
       json: async () => {
         if (url === "/api/storage_type") return { storage_type: "json" };
         if (url === "/api/json_data?scope=all") return { rows: [] };
@@ -222,6 +230,8 @@ describe("useStorageData with JSON storage", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const historyAnswers = [{ rows: [] }];
     const fetchMock = vi.fn(async (url: string) => ({
+      status: 200,
+      headers: new Headers(),
       json: async () => {
         if (url === "/api/storage_type") return { storage_type: "json" };
         if (url === "/api/json_data?scope=all") {
@@ -258,6 +268,8 @@ describe("useStorageData with JSON storage", () => {
 
   it("reports the storage as failed when the live poll fails", async () => {
     const fetchMock = vi.fn(async (url: string) => ({
+      status: 200,
+      headers: new Headers(),
       json: async () => {
         if (url === "/api/storage_type") return { storage_type: "json" };
         if (url === "/api/json_data?scope=all") return { rows: [] };
@@ -279,6 +291,62 @@ describe("useStorageData with JSON storage", () => {
       state: "error",
       loading: false,
       error: new Error("timeout"),
+    });
+  });
+  it("sends back the tags of the rows it holds, and keeps them on screen when unchanged", async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      const heldTag = (init?.headers as Record<string, string> | undefined)?.[
+        "If-None-Match"
+      ];
+      if (url === "/api/storage_type") {
+        return new Response(JSON.stringify({ storage_type: "json" }));
+      }
+      if (url === "/api/json_data?scope=all" && heldTag === '"all-1"') {
+        return new Response(null, { status: 304 });
+      }
+      if (url === "/api/json_data?scope=all") {
+        return new Response(JSON.stringify({ rows: [], total_rows: 0 }), {
+          headers: { ETag: '"all-1"' },
+        });
+      }
+      if (heldTag === '"live-1"') {
+        return new Response(null, { status: 304 });
+      }
+      return new Response(
+        JSON.stringify({
+          rows: [{ id: "live", key: "live", value: { rev: "1" }, doc: { _id: "live" } }],
+          total_rows: 1,
+        }),
+        { headers: { ETag: '"live-1"' } },
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { result } = renderHook(() => useStorageData());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5100);
+    });
+
+    const heldTags = fetchMock.mock.calls
+      .slice(1)
+      .map(([url, init]) => [
+        url,
+        (init?.headers as Record<string, string>)["If-None-Match"] ?? null,
+      ]);
+    expect(heldTags.slice(0, 3)).toEqual([
+      ["/api/json_data?scope=all", null],
+      ["/api/json_data?scope=live", null],
+      ["/api/json_data?scope=live", '"live-1"'],
+    ]);
+    expect(heldTags.at(-1)).toEqual(["/api/json_data?scope=all", '"all-1"']);
+    expect(result.current).toEqual({
+      rows: [{ id: "live", key: "live", value: { rev: "1" }, doc: { _id: "live" } }],
+      state: "done",
+      loading: false,
+      error: null,
     });
   });
 });

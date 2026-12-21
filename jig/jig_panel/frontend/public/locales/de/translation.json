@@ -152,6 +152,8 @@
     "viewDetails": "Details anzeigen",
     "selected": "Ausgewählt",
     "unknownRun": "Unbenannter Lauf",
+    "loadingRun": "Lauf wird geladen…",
+    "unreadableRun": "Der Lauf kann nicht gelesen werden: {{reason}}",
     "showMore": "Mehr anzeigen",
     "exportReport": "PDF-Bericht",
     "exportData": "Daten (.zip)"

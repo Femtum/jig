@@ -16,10 +16,10 @@ from fastapi import FastAPI, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
-from jig.common.config import ConfigManager, StorageType
+from jig.common.config import ConfigManager
 from jig.jig_panel.capture import router as capture_router
 from jig.jig_panel.dialog_answer import decode_dialog_answer
-from jig.jig_panel.json_rows import RowScope, read_rows
+from jig.jig_panel.json_data_routes import router as json_data_router
 from jig.jig_panel.namespaces.routes import (
     current_namespace_start_args,
     router as namespaces_router,
@@ -69,6 +69,7 @@ async def lifespan_sync_scheduler(app: FastAPI) -> AsyncGenerator[Any, Any]:
 app = FastAPI(lifespan=lifespan_sync_scheduler)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.include_router(photos_router)
+app.include_router(json_data_router)
 app.include_router(run_export_router)
 app.include_router(namespaces_router)
 app.include_router(run_options_router)
@@ -417,41 +418,6 @@ def get_storage_type() -> dict:
 def get_storage_status() -> dict:
     """Get read-only diagnostics for report storage."""
     return current_storage_status()
-
-
-@app.get("/api/json_data")
-def get_json_data(scope: RowScope = RowScope.ALL) -> dict:
-    """Get test run data from JSON storage.
-
-    Args:
-        scope (RowScope): `live` for the run in progress alone, which the
-            panel polls twice a second; `all` adds the finished runs.
-
-    Returns:
-        dict: Test run data from JSON files
-    """
-    config_manager = ConfigManager()
-    storage_type = config_manager.config.database.storage_type
-
-    if storage_type != StorageType.JSON:
-        return {"error": "JSON storage not configured"}
-
-    try:
-        config_storage_path = Path(config_manager.config.database.storage_path)
-        if config_storage_path.is_absolute():
-            storage_dir = config_storage_path / "storage" / "statestore"
-        else:
-            storage_dir = Path(
-                config_manager.tests_path
-                / config_manager.config.database.storage_path
-                / "storage"
-                / "statestore",
-            )
-        rows = read_rows(storage_dir, config_manager.config.database.doc_id, scope)
-        return {"rows": rows, "total_rows": len(rows)}
-    except Exception as exc:
-        logger.exception("Error reading JSON storage")
-        return {"error": str(exc), "rows": [], "total_rows": 0}
 
 
 if "DEBUG_FRONTEND" not in os.environ:
