@@ -152,6 +152,8 @@
     "viewDetails": "Zobrazit detail",
     "selected": "Vybráno",
     "unknownRun": "Nepojmenované spuštění",
+    "loadingRun": "Načítání spuštění…",
+    "unreadableRun": "Spuštění nelze načíst: {{reason}}",
     "showMore": "Zobrazit více",
     "exportReport": "Zpráva PDF",
     "exportData": "Data (.zip)"

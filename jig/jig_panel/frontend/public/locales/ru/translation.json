@@ -152,6 +152,8 @@
     "viewDetails": "Подробнее",
     "selected": "Выбрано",
     "unknownRun": "Безымянный запуск",
+    "loadingRun": "Загрузка запуска…",
+    "unreadableRun": "Не удалось прочитать запуск: {{reason}}",
     "showMore": "Показать ещё",
     "exportReport": "Отчёт PDF",
     "exportData": "Данные (.zip)"

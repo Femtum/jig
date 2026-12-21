@@ -9,7 +9,8 @@ type StorageState = "loading" | "done" | "error";
 export interface StorageRow {
   id: string;
   key: string;
-  value: { rev: string };
+  /** `summary`: the row holds what the history list shows, not the whole run. */
+  value: { rev: string; summary?: boolean };
   doc: any;
 }
 
@@ -62,14 +63,18 @@ export const isRunBoundary = (
 
 export type PollScope = "live" | "all";
 
+/** An answer of the server: rows and their tag, the rows held still current, or an error. */
 export type PollOutcome = { scope: PollScope; sentOrder: number } & (
-  | { rows: StorageRow[] }
+  | { rows: StorageRow[]; tag: string | null }
+  | { unchanged: true }
   | { error: Error }
 );
 
 export interface JsonPollState {
   historyRows: StorageRow[];
   liveRows: StorageRow[];
+  /** Tag of the rows held for each scope, sent back so unchanged rows are not sent again. */
+  tags: Record<PollScope, string | null>;
   liveError: Error | null;
   hasAnswered: boolean;
   lastSentOrder: Record<PollScope, number>;
@@ -78,6 +83,7 @@ export interface JsonPollState {
 export const INITIAL_JSON_POLL_STATE: JsonPollState = {
   historyRows: [],
   liveRows: [],
+  tags: { live: null, all: null },
   liveError: null,
   hasAnswered: false,
   lastSentOrder: { live: 0, all: 0 },
@@ -105,9 +111,47 @@ export const applyPollOutcome = (
   if ("error" in outcome) {
     return { ...answered, liveError: outcome.error };
   }
+  const liveAnswered =
+    outcome.scope === "live" ? { ...answered, liveError: null } : answered;
+  if ("unchanged" in outcome) {
+    return liveAnswered;
+  }
+  const tags = { ...state.tags, [outcome.scope]: outcome.tag };
   return outcome.scope === "live"
-    ? { ...answered, liveRows: outcome.rows, liveError: null }
-    : { ...answered, historyRows: outcome.rows };
+    ? { ...liveAnswered, tags, liveRows: outcome.rows }
+    : { ...liveAnswered, tags, historyRows: outcome.rows };
+};
+
+const NOT_MODIFIED = 304;
+
+/**
+ * Asks for the rows of a scope, sending the tag of those held: the server
+ * answers 304, without the rows, when none of them changed.
+ * @param {PollScope} scope - Which rows.
+ * @param {string | null} heldTag - Tag of the rows held, if any.
+ * @param {number} sentOrder - Order of this poll among those sent.
+ * @returns {Promise<PollOutcome>} What the server answered.
+ */
+export const pollRows = async (
+  scope: PollScope,
+  heldTag: string | null,
+  sentOrder: number,
+): Promise<PollOutcome> => {
+  try {
+    const response = await fetch(`/api/json_data?scope=${scope}`, {
+      cache: "no-store",
+      headers: heldTag ? { "If-None-Match": heldTag } : {},
+    });
+    if (response.status === NOT_MODIFIED) {
+      return { scope, sentOrder, unchanged: true };
+    }
+    const data: JsonDataResponse = await response.json();
+    return data.error
+      ? { scope, sentOrder, error: new Error(data.error) }
+      : { scope, sentOrder, rows: data.rows, tag: response.headers.get("ETag") };
+  } catch (error) {
+    return { scope, sentOrder, error: error as Error };
+  }
 };
 
 /**
@@ -157,17 +201,7 @@ export const useStorageData = (): StorageData => {
 
     const fetchRows = (scope: PollScope) => {
       sentCount += 1;
-      const sentOrder = sentCount;
-      fetch(`/api/json_data?scope=${scope}`)
-        .then((res) => res.json())
-        .then((data: JsonDataResponse) =>
-          settle(
-            data.error
-              ? { scope, sentOrder, error: new Error(data.error) }
-              : { scope, sentOrder, rows: data.rows },
-          ),
-        )
-        .catch((error) => settle({ scope, sentOrder, error }));
+      void pollRows(scope, pollState.tags[scope], sentCount).then(settle);
     };
 
     fetchRows("all");

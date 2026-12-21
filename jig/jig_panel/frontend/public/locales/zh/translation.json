@@ -152,6 +152,8 @@
     "viewDetails": "查看详情",
     "selected": "已选择",
     "unknownRun": "未命名运行",
+    "loadingRun": "正在加载运行…",
+    "unreadableRun": "无法读取运行：{{reason}}",
     "showMore": "显示更多",
     "exportReport": "PDF 报告",
     "exportData": "数据 (.zip)"

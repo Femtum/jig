@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   applyPollOutcome,
   isRunBoundary,
   mergeRows,
+  pollRows,
   type JsonPollState,
   type PollOutcome,
   type StorageRow,
@@ -37,6 +38,7 @@ describe("applyPollOutcome", () => {
       liveRows: [
         { id: "live", key: "live", value: { rev: "2" }, doc: { _id: "live" } },
       ],
+      tags: { live: null, all: null },
       liveError: null,
       hasAnswered: true,
       lastSentOrder: { live: 2, all: 1 },
@@ -56,6 +58,7 @@ describe("applyPollOutcome", () => {
       liveRows: [
         { id: "live", key: "live", value: { rev: "2" }, doc: { _id: "live" } },
       ],
+      tags: { live: null, all: null },
       liveError: null,
       hasAnswered: true,
       lastSentOrder: { live: 2, all: 1 },
@@ -70,6 +73,7 @@ describe("applyPollOutcome", () => {
       liveRows: [
         { id: "live", key: "live", value: { rev: "2" }, doc: { _id: "live" } },
       ],
+      tags: { live: null, all: null },
       liveError: null,
       hasAnswered: true,
       lastSentOrder: { live: 2, all: 1 },
@@ -89,6 +93,7 @@ describe("applyPollOutcome", () => {
       liveRows: [
         { id: "live", key: "live", value: { rev: "2" }, doc: { _id: "live" } },
       ],
+      tags: { live: null, all: null },
       liveError: new Error("timeout"),
       hasAnswered: true,
       lastSentOrder: { live: 3, all: 1 },
@@ -99,6 +104,7 @@ describe("applyPollOutcome", () => {
     const state: JsonPollState = {
       historyRows: [],
       liveRows: [],
+      tags: { live: null, all: null },
       liveError: null,
       hasAnswered: false,
       lastSentOrder: { live: 0, all: 0 },
@@ -114,6 +120,7 @@ describe("applyPollOutcome", () => {
     expect(next).toEqual({
       historyRows: [],
       liveRows: [],
+      tags: { live: null, all: null },
       liveError: new Error("timeout"),
       hasAnswered: true,
       lastSentOrder: { live: 2, all: 0 },
@@ -124,6 +131,7 @@ describe("applyPollOutcome", () => {
     const state: JsonPollState = {
       historyRows: [],
       liveRows: [],
+      tags: { live: null, all: null },
       liveError: null,
       hasAnswered: false,
       lastSentOrder: { live: 0, all: 0 },
@@ -139,6 +147,7 @@ describe("applyPollOutcome", () => {
     expect(next).toEqual({
       historyRows: [],
       liveRows: [],
+      tags: { live: null, all: null },
       liveError: null,
       hasAnswered: false,
       lastSentOrder: { live: 0, all: 0 },
@@ -151,6 +160,7 @@ describe("applyPollOutcome", () => {
       liveRows: [
         { id: "live", key: "live", value: { rev: "2" }, doc: { _id: "live" } },
       ],
+      tags: { live: null, all: null },
       liveError: new Error("timeout"),
       hasAnswered: true,
       lastSentOrder: { live: 3, all: 1 },
@@ -158,6 +168,7 @@ describe("applyPollOutcome", () => {
     const outcome: PollOutcome = {
       scope: "live",
       sentOrder: 4,
+      tag: null,
       rows: [
         { id: "live", key: "live", value: { rev: "3" }, doc: { _id: "live" } },
       ],
@@ -170,6 +181,7 @@ describe("applyPollOutcome", () => {
       liveRows: [
         { id: "live", key: "live", value: { rev: "3" }, doc: { _id: "live" } },
       ],
+      tags: { live: null, all: null },
       liveError: null,
       hasAnswered: true,
       lastSentOrder: { live: 4, all: 1 },
@@ -180,6 +192,7 @@ describe("applyPollOutcome", () => {
     const state: JsonPollState = {
       historyRows: [],
       liveRows: [],
+      tags: { live: null, all: null },
       liveError: new Error("timeout"),
       hasAnswered: true,
       lastSentOrder: { live: 3, all: 1 },
@@ -187,6 +200,7 @@ describe("applyPollOutcome", () => {
     const outcome: PollOutcome = {
       scope: "all",
       sentOrder: 4,
+      tag: null,
       rows: [
         { id: "old", key: "old", value: { rev: "1" }, doc: { _id: "old" } },
       ],
@@ -199,6 +213,7 @@ describe("applyPollOutcome", () => {
         { id: "old", key: "old", value: { rev: "1" }, doc: { _id: "old" } },
       ],
       liveRows: [],
+      tags: { live: null, all: null },
       liveError: new Error("timeout"),
       hasAnswered: true,
       lastSentOrder: { live: 3, all: 4 },
@@ -213,6 +228,7 @@ describe("applyPollOutcome", () => {
       liveRows: [
         { id: "live", key: "live", value: { rev: "2" }, doc: { _id: "live" } },
       ],
+      tags: { live: null, all: null },
       liveError: null,
       hasAnswered: true,
       lastSentOrder: { live: 2, all: 5 },
@@ -220,6 +236,7 @@ describe("applyPollOutcome", () => {
     const outcome: PollOutcome = {
       scope: "all",
       sentOrder: 3,
+      tag: null,
       rows: [],
     };
 
@@ -232,6 +249,7 @@ describe("applyPollOutcome", () => {
       liveRows: [
         { id: "live", key: "live", value: { rev: "2" }, doc: { _id: "live" } },
       ],
+      tags: { live: null, all: null },
       liveError: null,
       hasAnswered: true,
       lastSentOrder: { live: 2, all: 5 },
@@ -244,6 +262,7 @@ describe("applyPollOutcome", () => {
       liveRows: [
         { id: "live", key: "live", value: { rev: "3" }, doc: { _id: "live" } },
       ],
+      tags: { live: null, all: null },
       liveError: null,
       hasAnswered: true,
       lastSentOrder: { live: 6, all: 1 },
@@ -251,6 +270,7 @@ describe("applyPollOutcome", () => {
     const outcome: PollOutcome = {
       scope: "live",
       sentOrder: 4,
+      tag: null,
       rows: [
         { id: "live", key: "live", value: { rev: "2" }, doc: { _id: "live" } },
       ],
@@ -263,9 +283,219 @@ describe("applyPollOutcome", () => {
       liveRows: [
         { id: "live", key: "live", value: { rev: "3" }, doc: { _id: "live" } },
       ],
+      tags: { live: null, all: null },
       liveError: null,
       hasAnswered: true,
       lastSentOrder: { live: 6, all: 1 },
+    });
+  });
+});
+
+describe("applyPollOutcome with tags", () => {
+  it("keeps the live run it holds when the server says it did not change", () => {
+    const state: JsonPollState = {
+      historyRows: [],
+      liveRows: [
+        { id: "live", key: "live", value: { rev: "2" }, doc: { _id: "live" } },
+      ],
+      tags: { live: '"a1"', all: null },
+      liveError: new Error("timeout"),
+      hasAnswered: true,
+      lastSentOrder: { live: 3, all: 1 },
+    };
+    const outcome: PollOutcome = {
+      scope: "live",
+      sentOrder: 4,
+      unchanged: true,
+    };
+
+    const next = applyPollOutcome(state, outcome);
+
+    expect(next).toEqual({
+      historyRows: [],
+      liveRows: [
+        { id: "live", key: "live", value: { rev: "2" }, doc: { _id: "live" } },
+      ],
+      tags: { live: '"a1"', all: null },
+      liveError: null,
+      hasAnswered: true,
+      lastSentOrder: { live: 4, all: 1 },
+    });
+  });
+
+  it("keeps the finished runs it holds when the server says they did not change", () => {
+    const state: JsonPollState = {
+      historyRows: [
+        { id: "old", key: "old", value: { rev: "1", summary: true }, doc: { _id: "old" } },
+      ],
+      liveRows: [],
+      tags: { live: null, all: '"b7"' },
+      liveError: null,
+      hasAnswered: true,
+      lastSentOrder: { live: 3, all: 1 },
+    };
+    const outcome: PollOutcome = {
+      scope: "all",
+      sentOrder: 4,
+      unchanged: true,
+    };
+
+    const next = applyPollOutcome(state, outcome);
+
+    expect(next).toEqual({
+      historyRows: [
+        { id: "old", key: "old", value: { rev: "1", summary: true }, doc: { _id: "old" } },
+      ],
+      liveRows: [],
+      tags: { live: null, all: '"b7"' },
+      liveError: null,
+      hasAnswered: true,
+      lastSentOrder: { live: 3, all: 4 },
+    });
+  });
+
+  it("holds the tag that came with new rows", () => {
+    const state: JsonPollState = {
+      historyRows: [],
+      liveRows: [
+        { id: "live", key: "live", value: { rev: "2" }, doc: { _id: "live" } },
+      ],
+      tags: { live: '"a1"', all: null },
+      liveError: null,
+      hasAnswered: true,
+      lastSentOrder: { live: 3, all: 1 },
+    };
+    const outcome: PollOutcome = {
+      scope: "live",
+      sentOrder: 4,
+      rows: [
+        { id: "live", key: "live", value: { rev: "3" }, doc: { _id: "live" } },
+      ],
+      tag: '"a2"',
+    };
+
+    const next = applyPollOutcome(state, outcome);
+
+    expect(next).toEqual({
+      historyRows: [],
+      liveRows: [
+        { id: "live", key: "live", value: { rev: "3" }, doc: { _id: "live" } },
+      ],
+      tags: { live: '"a2"', all: null },
+      liveError: null,
+      hasAnswered: true,
+      lastSentOrder: { live: 4, all: 1 },
+    });
+  });
+
+  it("ignores an unchanged answer to an older poll", () => {
+    const state: JsonPollState = {
+      historyRows: [],
+      liveRows: [
+        { id: "live", key: "live", value: { rev: "3" }, doc: { _id: "live" } },
+      ],
+      tags: { live: '"a2"', all: null },
+      liveError: null,
+      hasAnswered: true,
+      lastSentOrder: { live: 6, all: 1 },
+    };
+    const outcome: PollOutcome = {
+      scope: "live",
+      sentOrder: 5,
+      unchanged: true,
+    };
+
+    const next = applyPollOutcome(state, outcome);
+
+    expect(next).toEqual({
+      historyRows: [],
+      liveRows: [
+        { id: "live", key: "live", value: { rev: "3" }, doc: { _id: "live" } },
+      ],
+      tags: { live: '"a2"', all: null },
+      liveError: null,
+      hasAnswered: true,
+      lastSentOrder: { live: 6, all: 1 },
+    });
+  });
+});
+
+describe("pollRows", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("sends the tag of the rows held, and says unchanged when the server answers 304", async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 304 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const outcome = await pollRows("live", '"a1"', 7);
+
+    expect(outcome).toEqual({ scope: "live", sentOrder: 7, unchanged: true });
+    expect(fetchMock).toHaveBeenCalledWith("/api/json_data?scope=live", {
+      cache: "no-store",
+      headers: { "If-None-Match": '"a1"' },
+    });
+  });
+
+  it("sends no tag before it holds rows, and keeps the tag of the rows it gets", async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            rows: [{ id: "live", key: "live", value: { rev: "1" }, doc: { _id: "live" } }],
+            total_rows: 1,
+          }),
+          { status: 200, headers: { ETag: '"a1"' } },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const outcome = await pollRows("live", null, 1);
+
+    expect(outcome).toEqual({
+      scope: "live",
+      sentOrder: 1,
+      rows: [{ id: "live", key: "live", value: { rev: "1" }, doc: { _id: "live" } }],
+      tag: '"a1"',
+    });
+    expect(fetchMock).toHaveBeenCalledWith("/api/json_data?scope=live", {
+      cache: "no-store",
+      headers: {},
+    });
+  });
+
+  it("reports the error the server gives", async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ error: "JSON storage not configured", rows: [], total_rows: 0 }),
+          { status: 200 },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const outcome = await pollRows("all", null, 2);
+
+    expect(outcome).toEqual({
+      scope: "all",
+      sentOrder: 2,
+      error: new Error("JSON storage not configured"),
+    });
+  });
+
+  it("reports a failed request", async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const outcome = await pollRows("live", '"a1"', 3);
+
+    expect(outcome).toEqual({
+      scope: "live",
+      sentOrder: 3,
+      error: new TypeError("Failed to fetch"),
     });
   });
 });

@@ -152,6 +152,8 @@
     "viewDetails": "Voir les détails",
     "selected": "Sélectionné",
     "unknownRun": "Exécution sans nom",
+    "loadingRun": "Chargement de l'exécution…",
+    "unreadableRun": "L'exécution ne peut pas être lue : {{reason}}",
     "showMore": "Afficher plus",
     "exportReport": "Rapport PDF",
     "exportData": "Données (.zip)"

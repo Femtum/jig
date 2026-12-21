@@ -12,8 +12,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { RunExportLinks } from "@/jig_test_view/RunExportLinks";
+import { useRunDocument } from "@/hooks/useRunDocument";
+import type { StorageRow } from "@/hooks/useStorageData";
 import SuiteList from "@/jig_test_view/SuiteList";
-import type { TestRunI } from "@/jig_test_view/SuiteList";
 import { usePanel } from "@/panel/PanelContext";
 
 /**
@@ -22,29 +23,49 @@ import { usePanel } from "@/panel/PanelContext";
 export function RunDetailPage(): React.ReactElement {
   const { t } = useTranslation();
   const { runId } = useParams();
-  const { rows, appConfig, manualCollectMode } = usePanel();
+  const { rows } = usePanel();
 
-  const selectedHistoryRow = runId
-    ? (rows.find((row) => row.id === runId)?.doc as TestRunI | undefined)
-    : undefined;
+  const selectedRow = runId ? rows.find((row) => row.id === runId) : undefined;
 
-  if (!selectedHistoryRow) {
+  if (!selectedRow) {
+    return <RunDetailMessage text={t("history.unknownRun")} />;
+  }
+  return <RunDetail row={selectedRow} />;
+}
+
+function RunDetailMessage(props: Readonly<{ text: string }>): React.ReactElement {
+  return (
+    <Card className="py-4">
+      <CardContent className="px-4">
+        <p className="text-sm text-muted-foreground">{props.text}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function RunDetail(props: Readonly<{ row: StorageRow }>): React.ReactElement {
+  const { t } = useTranslation();
+  const { appConfig, manualCollectMode } = usePanel();
+  const runDocument = useRunDocument(props.row);
+  const runId = props.row.id;
+
+  if (runDocument.state === "loading") {
+    return <RunDetailMessage text={t("history.loadingRun")} />;
+  }
+  if (runDocument.state === "error") {
     return (
-      <Card className="py-4">
-        <CardContent className="px-4">
-          <p className="text-sm text-muted-foreground">
-            {t("history.unknownRun")}
-          </p>
-        </CardContent>
-      </Card>
+      <RunDetailMessage
+        text={t("history.unreadableRun", { reason: runDocument.error.message })}
+      />
     );
   }
+  const selectedHistoryRow = runDocument.run;
 
   return (
     <Card className="gap-4 py-4">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 px-4">
         <CardTitle className="text-base">{t("history.detailTitle")}</CardTitle>
-        {runId && <RunExportLinks runId={runId} />}
+        <RunExportLinks runId={runId} />
       </CardHeader>
       <CardContent className="px-4">
         <SuiteList
