@@ -28,6 +28,7 @@ import type {
 import type { TakenPhoto } from "@/lib/photoWidget";
 
 import { PhotoWidgetComponent } from "./PhotoWidget";
+import { SuggestInput } from "./SuggestInput";
 
 /** Sets the photos of one photo field, as `useState` would. */
 export type SetFieldPhotos = (
@@ -257,6 +258,21 @@ function renderInput(
         onKeyDown={onKeyDown}
         autoFocus={autoFocus}
         fill
+      />
+    );
+  }
+
+  if (field.type === "text" && field.suggestions?.length) {
+    return (
+      <SuggestInput
+        id={inputId}
+        value={text}
+        suggestions={field.suggestions}
+        placeholder={field.placeholder ?? undefined}
+        intent={intent}
+        autoFocus={autoFocus}
+        onChange={onChange}
+        onKeyDown={onKeyDown}
       />
     );
   }

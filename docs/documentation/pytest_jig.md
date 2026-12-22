@@ -951,6 +951,7 @@ A line of text in a [form](#formwidget). Converted to a stripped `str`.
 - `placeholder` *(str | None)*: text shown while the input is empty.
 - `required` *(bool=True)*: whether an empty input is refused.
 - `hint` *(str | None)*: help text shown under the input.
+- `suggestions` *(Sequence[str]=())*: known values, offered as the operator types; any other text is accepted as well.
 
 #### ChoiceField
 

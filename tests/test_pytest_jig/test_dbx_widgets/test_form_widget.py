@@ -56,6 +56,7 @@ def test_given_fields_when_the_form_is_built_then_each_field_reaches_the_panel()
                 "placeholder": None,
                 "required": True,
                 "hint": None,
+                "suggestions": [],
             },
             {
                 "type": "choice",
@@ -253,3 +254,30 @@ def test_given_a_choice_with_bad_options_or_default_when_built_then_it_is_refuse
         ChoiceField(name="speed", label="Speed", options=["slow", "slow"])
     with pytest.raises(ValueError, match="'warp' is not an option"):
         ChoiceField(name="speed", label="Speed", options=["slow"], default="warp")
+
+
+def test_given_suggestions_when_the_form_is_built_then_the_panel_gets_each_once():
+    widget = FormWidget(
+        [
+            TextField(
+                name="serial",
+                label="Serial number",
+                suggestions=("Laser-1", "Camera-2", "Laser-1"),
+            ),
+        ],
+    )
+
+    assert widget.info["fields"][0]["suggestions"] == ["Laser-1", "Camera-2"]
+
+
+def test_given_a_text_that_is_no_suggestion_when_converted_then_it_is_accepted():
+    widget = FormWidget(
+        [TextField(name="serial", label="Serial number", suggestions=["Laser-1"])],
+    )
+
+    assert widget.convert_data({"serial": "Part-9"}) == {"serial": "Part-9"}
+
+
+def test_given_one_text_as_suggestions_when_the_form_is_built_then_it_is_refused():
+    with pytest.raises(ValueError, match="suggestions must be a list of texts"):
+        TextField(name="serial", label="Serial number", suggestions="Laser-1")

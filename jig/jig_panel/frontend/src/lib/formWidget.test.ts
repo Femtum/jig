@@ -8,6 +8,7 @@ import {
   formPhotoProblems,
   initialFormValues,
   isFormFieldList,
+  matchingSuggestions,
   validateFormValues,
   type FormFieldInfo,
 } from "./formWidget";
@@ -243,5 +244,39 @@ describe("a photo field", () => {
   test("is refused while it holds fewer photos than it requires", () => {
     expect(formPhotoProblems(fields, {})).toEqual({ photos: "tooFew" });
     expect(formPhotoProblems(fields, { photos: [uploaded] })).toEqual({});
+  });
+});
+
+describe("matchingSuggestions", () => {
+  test.each([
+    {
+      typed: "",
+      expected: ["Motor-AX-1", "Camera-2", "Spare-motor-3"],
+    },
+    { typed: "motor", expected: ["Motor-AX-1", "Spare-motor-3"] },
+    { typed: " ax ", expected: ["Motor-AX-1"] },
+    { typed: "Camera-2", expected: [] },
+    { typed: "Camera-22", expected: [] },
+  ])(
+    `given "$typed" typed,
+ when the suggestions are matched,
+ then those that hold it are listed, the ones it starts first`,
+    ({ typed, expected }) => {
+      const suggestions = ["Motor-AX-1", "Camera-2", "Spare-motor-3"];
+
+      const listed = matchingSuggestions(suggestions, typed);
+
+      expect(listed).toEqual(expected);
+    },
+  );
+
+  test(`given more matches than the list holds,
+ when the suggestions are matched,
+ then the first eight are listed`, () => {
+    const suggestions = ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9"];
+
+    const listed = matchingSuggestions(suggestions, "a");
+
+    expect(listed).toEqual(["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8"]);
   });
 });
