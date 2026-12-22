@@ -45,6 +45,11 @@ export function SuggestInput({
   const listed = isOpen ? matchingSuggestions(suggestions, value) : [];
   const listId = `${id}-suggestions`;
   const optionId = (index: number) => `${listId}-${index}`;
+  const list = React.useRef<HTMLUListElement>(null);
+
+  React.useEffect(() => {
+    list.current?.scrollIntoView({ block: "nearest" });
+  }, [listed.length]);
 
   const close = () => {
     setIsOpen(false);
@@ -57,12 +62,19 @@ export function SuggestInput({
   };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    // An input method is choosing its own candidates with these keys.
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
+    if (event.key === "ArrowDown" && !isOpen) {
+      setIsOpen(true);
+      return;
+    }
+    if (
+      (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+      listed.length > 0
+    ) {
       event.preventDefault();
-      if (!isOpen) {
-        setIsOpen(true);
-        return;
-      }
       const step = event.key === "ArrowDown" ? 1 : -1;
       setHighlighted((current) =>
         Math.min(Math.max(current + step, NONE_HIGHLIGHTED), listed.length - 1),
@@ -109,7 +121,8 @@ export function SuggestInput({
         onKeyDown={handleKeyDown}
       />
       {listed.length > 0 && (
-        <Menu id={listId} role="listbox">
+        // The margin keeps the list clear of the step's sticky buttons.
+        <Menu id={listId} role="listbox" ulRef={list} className="scroll-mb-20">
           {listed.map((suggestion, index) => (
             <MenuItem
               key={suggestion}
