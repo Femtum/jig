@@ -112,6 +112,40 @@ describe("SuggestInput", () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  test(`given a text Safari has just finished composing,
+ when the Enter that accepted the candidate arrives,
+ then no suggestion is picked and nothing is confirmed`, async () => {
+    const onConfirm = vi.fn();
+    render(<Harness onConfirm={onConfirm} />);
+
+    await userEvent.type(screen.getByRole("combobox"), "ax{ArrowDown}");
+    fireEvent.keyDown(screen.getByRole("combobox"), {
+      key: "Enter",
+      isComposing: false,
+      keyCode: 229,
+    });
+
+    expect(screen.getByRole("combobox")).toHaveValue("ax");
+    expect(listed()).toEqual(["Motor-AX-1", "Motor-AX-2"]);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  test(`given the list closed with Escape,
+ when the down arrow is pressed,
+ then the list opens again and the caret stays`, async () => {
+    const onConfirm = vi.fn();
+    render(<Harness onConfirm={onConfirm} />);
+
+    await userEvent.type(screen.getByRole("combobox"), "ax{Escape}");
+    const isLeftToTheInput = fireEvent.keyDown(screen.getByRole("combobox"), {
+      key: "ArrowDown",
+    });
+
+    expect(isLeftToTheInput).toBe(false);
+    expect(listed()).toEqual(["Motor-AX-1", "Motor-AX-2"]);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
   test(`given a text no suggestion holds,
  when an arrow is pressed,
  then the key is left to the input`, async () => {

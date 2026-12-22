@@ -8,6 +8,13 @@ import { matchingSuggestions } from "@/lib/formWidget";
 
 const NONE_HIGHLIGHTED = -1;
 
+// Safari ends the composition before the Enter that accepts a candidate, and
+// tells that Enter apart by this key code only.
+const INPUT_METHOD_KEY_CODE = 229;
+
+const isForInputMethod = (event: React.KeyboardEvent) =>
+  event.nativeEvent.isComposing || event.keyCode === INPUT_METHOD_KEY_CODE;
+
 interface SuggestInputProps {
   id: string;
   value: string;
@@ -42,7 +49,8 @@ export function SuggestInput({
   const [isOpen, setIsOpen] = React.useState(false);
   const [highlighted, setHighlighted] = React.useState(NONE_HIGHLIGHTED);
 
-  const listed = isOpen ? matchingSuggestions(suggestions, value) : [];
+  const matching = matchingSuggestions(suggestions, value);
+  const listed = isOpen ? matching : [];
   const listId = `${id}-suggestions`;
   const optionId = (index: number) => `${listId}-${index}`;
   const list = React.useRef<HTMLUListElement>(null);
@@ -62,11 +70,11 @@ export function SuggestInput({
   };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
-    // An input method is choosing its own candidates with these keys.
-    if (event.nativeEvent.isComposing) {
+    if (isForInputMethod(event)) {
       return;
     }
-    if (event.key === "ArrowDown" && !isOpen) {
+    if (event.key === "ArrowDown" && !isOpen && matching.length > 0) {
+      event.preventDefault();
       setIsOpen(true);
       return;
     }
