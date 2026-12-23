@@ -3,6 +3,7 @@
 
 import type { TestRunI } from "@/jig_test_view/SuiteList";
 
+import { runningProgress, type CaseProgress } from "./caseProgress";
 import { findPendingDialog, type PendingDialog } from "./pendingDialog";
 
 const RUNNING = "run";
@@ -10,6 +11,7 @@ const RUNNING = "run";
 export interface RunningCase {
   caseId: string;
   name: string;
+  progress: CaseProgress | null;
 }
 
 export interface WaitingStep extends PendingDialog {
@@ -35,7 +37,14 @@ function findRunningCase(run: TestRunI): Omit<WorkingStep, "state"> | null {
   for (const [moduleId, module] of Object.entries(run.modules ?? {})) {
     for (const [caseId, testCase] of Object.entries(module.cases ?? {})) {
       if (testCase.status === RUNNING) {
-        return { moduleId, runningCase: { caseId, name: testCase.name } };
+        return {
+          moduleId,
+          runningCase: {
+            caseId,
+            name: testCase.name,
+            progress: runningProgress(testCase),
+          },
+        };
       }
     }
   }

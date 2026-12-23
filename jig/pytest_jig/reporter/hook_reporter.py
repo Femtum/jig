@@ -303,6 +303,14 @@ class HookReporter(BaseReporter):
             key = self.generate_key(DF.MODULES, module_id, DF.CASES, case_id, k)
             if self._runstore.get_field(key):
                 self.set_doc_value(key, v)
+        progress_key = self.generate_key(
+            DF.MODULES,
+            module_id,
+            DF.CASES,
+            case_id,
+            DF.PROGRESS,
+        )
+        self.set_doc_value(progress_key, None, statestore_only=True)
 
     def clear_error_code(self) -> None:
         """Clear error code."""

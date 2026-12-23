@@ -7,8 +7,10 @@ import Plot from "react-plotly.js";
 import { Dialog, Classes } from "@blueprintjs/core";
 import ChartComponent from "./ChartComponent";
 import type { CasePhoto } from "@/lib/casePhotos";
+import type { CaseProgress } from "@/lib/caseProgress";
 import { panelMeasurements, type Measurement } from "@/lib/caseMeasurements";
 import { CasePhotos } from "./CasePhotos";
+import { CaseProgressBar } from "./CaseProgressBar";
 import { withTranslation, WithTranslation } from "react-i18next";
 
 import _ from "lodash";
@@ -90,6 +92,8 @@ interface Props extends WithTranslation {
   measurementDisplay?: boolean;
   /** Photos taken as the evidence of the case. */
   photos?: CasePhoto[];
+  /** How far the case is through a long task, while it runs. */
+  progress?: CaseProgress | null;
   caseName?: string;
 }
 
@@ -492,6 +496,7 @@ export function TestData(props: Readonly<Props>): React.ReactElement {
 
   return (
     <div className="test-data" style={{ width: "100%" }}>
+      {props.progress && <CaseProgressBar progress={props.progress} />}
       {props.photos && props.photos.length > 0 && (
         <CasePhotos photos={props.photos} caseName={props.caseName} />
       )}

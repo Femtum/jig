@@ -6,7 +6,7 @@ import json
 from dataclasses import dataclass
 from inspect import stack
 from os import environ
-from time import sleep
+from time import monotonic, sleep
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
@@ -20,6 +20,7 @@ from jig.pytest_jig.db import (
     StringMeasurement,
     SubUnit,
 )
+from jig.pytest_jig.db.schema.v1 import CaseProgress
 from jig.pytest_jig.reporter import RunnerReporter
 from jig.pytest_jig.utils import (
     DialogBox,
@@ -31,10 +32,14 @@ from jig.pytest_jig.utils import (
 from jig.pytest_jig.utils.node_info import module_id_from_nodeid
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from jig.common.config import JigConfig
     from jig.pytest_jig.utils.photo_store import Photo
+
+
+# The panel reads the run in progress twice a second.
+PROGRESS_WRITE_INTERVAL_SECONDS = 0.5
 
 
 @dataclass
@@ -97,6 +102,69 @@ class ErrorCode:
 
     def __str__(self) -> str | None:
         return self._message
+
+
+class ProgressBar:
+    """How far the current case is through a long task, drawn in the panel.
+
+    The panel draws it while the case runs. It is part of the live state only:
+    the report of the run does not keep it.
+
+    `update` can be called for every item of a fast loop: it writes twice a
+    second at most, and always writes the last item.
+
+    Args:
+        label (str): what is counted, such as "Frames acquired".
+        total (int): how many there are.
+        clock (Callable[[], float]): time in seconds, to space the writes.
+
+    Raises:
+        ValueError: if the label is empty or the total is not positive.
+    """
+
+    def __init__(
+        self,
+        label: str,
+        total: int,
+        clock: Callable[[], float] = monotonic,
+    ) -> None:
+        current_test = _get_current_test(type(self).__name__)
+        self._reporter = RunnerReporter()
+        self._key = self._reporter.generate_key(
+            DF.MODULES,
+            current_test.module_id,
+            DF.CASES,
+            current_test.case_id,
+            DF.PROGRESS,
+        )
+        self._label = label
+        self._total = total
+        self._clock = clock
+        self._write(CaseProgress(label=label, done=0, total=total))
+
+    def update(self, done: int) -> None:
+        """Tell how many are done so far.
+
+        Args:
+            done (int): the count since the start, not since the last call.
+
+        Raises:
+            ValueError: if `done` is negative or more than the total.
+        """
+        progress = CaseProgress(label=self._label, done=done, total=self._total)
+        is_last = progress.done == progress.total
+        elapsed = self._clock() - self._written_at
+        if is_last or elapsed >= PROGRESS_WRITE_INTERVAL_SECONDS:
+            self._write(progress)
+
+    def _write(self, progress: CaseProgress) -> None:
+        self._reporter.set_doc_value(
+            self._key,
+            progress.model_dump(),
+            statestore_only=True,
+        )
+        self._reporter.update_statestore_by_doc()
+        self._written_at = self._clock()
 
 
 def get_current_report() -> ResultRunStore | None:
@@ -785,12 +853,12 @@ def get_jig_config() -> JigConfig:
     return config_manager.config
 
 
-def _get_current_test() -> CurrentTestInfo:
+def _get_current_test(caller: str | None = None) -> CurrentTestInfo:
     current_node = environ.get("PYTEST_CURRENT_TEST")
 
     if current_node is None:
         reporter = RunnerReporter()
-        caller = stack()[1].function
+        caller = caller or stack()[1].function
         msg = f"Function {caller} can't be called outside of the test."
         reporter.set_alert(msg)
         reporter.update_db_by_doc()

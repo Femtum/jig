@@ -83,6 +83,10 @@ class BaseReporter:
         self._statestore.update_db()
         self._runstore.update_db()
 
+    def update_statestore_by_doc(self) -> None:
+        """Update the StateStore alone, for a value the RunStore does not hold."""
+        self._statestore.update_db()
+
     def update_doc_by_db(self) -> None:
         """Update document by current database."""
         self._statestore.update_doc()

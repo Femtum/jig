@@ -598,6 +598,14 @@ the tests will be stopped, an error message will be displayed.
     <img src="https://raw.githubusercontent.com/everypinio/jig/main/docs/img/dialog_box/dialog_box_notification.png" alt="notification">
 </h1>
 
+### Progress of a long case
+
+A case that works for a long time can show how far it is with
+[ProgressBar](./pytest_jig.md#progressbar): a bar, what is counted and the
+count, such as `213 / 400`. It is drawn in the row of the case, and in the
+docked step panel when there is one, so that the operator can tell a long
+wait from a test that hangs. The bar leaves when the case ends.
+
 ### Charts
 
 For visualizing test data, it is possible to use interactive charts.

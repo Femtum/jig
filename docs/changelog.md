@@ -4,6 +4,18 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
 
 ## Unreleased
 
+* A case can **show how far it is through a long task**:
+  `bar = jig.ProgressBar("Frames acquired", total=400)`, then
+  `bar.update(done)` from the loop. The panel draws a bar and the count,
+  `213 / 400`, in the row of the case and in the docked step panel, while the
+  case runs. Until now a case that worked for minutes looked the same as one
+  that had hung: the only progress was the share of cases done in the run.
+  The bar is in the live state only, not in the run document, the PDF report
+  or the control log: once the case is over, how far it was tells nothing its
+  result does not. `update` can be called for every item of a fast loop. It
+  writes twice a second at most, the rate the panel reads at, so that saving
+  the state does not slow what is being measured; the last item is always
+  written. The bar counts items and gives no time left, which would be a guess.
 * A **text field of a form can suggest known values**:
   `TextField(..., suggestions=["LZ-1", "LZ-2"])`. The panel lists those that
   hold what is typed, eight at most, and the operator picks one with the
