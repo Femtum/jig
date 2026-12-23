@@ -78,7 +78,11 @@ describe("stepToShow", () => {
     expect(step).toEqual({
       state: "working",
       moduleId: "galvo/test_circle.py",
-      runningCase: { caseId: "test_sample", name: "Prepare the sample" },
+      runningCase: {
+        caseId: "test_sample",
+        name: "Prepare the sample",
+        progress: null,
+      },
     });
   });
 
@@ -120,7 +124,50 @@ describe("stepToShow", () => {
     expect(step).toEqual({
       state: "working",
       moduleId: "galvo/test_square.py",
-      runningCase: { caseId: "test_draw", name: "Draw the squares" },
+      runningCase: {
+        caseId: "test_draw",
+        name: "Draw the squares",
+        progress: null,
+      },
+    });
+  });
+
+  test(`given a case at work that counts its frames,
+ when the step to show is looked up,
+ then it is that case with its count`, () => {
+    const run = {
+      status: "run",
+      start_time: 1797531527,
+      modules: {
+        "camera/test_camera_vibration.py": {
+          status: "run",
+          name: "Camera vibration",
+          cases: {
+            test_vibration: {
+              status: "run",
+              name: "Sample at rest",
+              dialog_box: {},
+              progress: { label: "Frames acquired", done: 213, total: 400 },
+            },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const shownOn = {
+      runStartTime: 1797531527,
+      moduleId: "camera/test_camera_vibration.py",
+    };
+
+    const step = stepToShow(run, shownOn);
+
+    expect(step).toEqual({
+      state: "working",
+      moduleId: "camera/test_camera_vibration.py",
+      runningCase: {
+        caseId: "test_vibration",
+        name: "Sample at rest",
+        progress: { label: "Frames acquired", done: 213, total: 400 },
+      },
     });
   });
 

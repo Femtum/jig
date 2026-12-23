@@ -6,7 +6,7 @@ from abc import ABC
 from collections.abc import Mapping  # noqa: TC003
 from typing import ClassVar
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from jig.pytest_jig.utils.const import (
     ChartType,
@@ -31,6 +31,23 @@ class IBaseResult(BaseModel):
     name: str
 
 
+class CaseProgress(BaseModel):
+    """How far a running case is through a long task."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    label: str = Field(min_length=1)
+    done: int = Field(ge=0)
+    total: int = Field(gt=0)
+
+    @model_validator(mode="after")
+    def _is_within_total(self) -> CaseProgress:
+        if self.done > self.total:
+            msg = f"done ({self.done}) must not exceed total ({self.total})"
+            raise ValueError(msg)
+        return self
+
+
 class CaseStateStore(IBaseResult):
     """Test case description."""
 
@@ -42,6 +59,7 @@ class CaseStateStore(IBaseResult):
     attempt: int = 0
     group: Group
     dialog_box: dict = {}
+    progress: CaseProgress | None = None
 
 
 class CaseRunStore(IBaseResult):

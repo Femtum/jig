@@ -176,7 +176,11 @@ describe("StepPanel", () => {
     const step: ShownStep = {
       state: "working",
       moduleId: "galvo/test_circle",
-      runningCase: { caseId: "test_draw", name: "2. Draw the circles" },
+      runningCase: {
+        caseId: "test_draw",
+        name: "2. Draw the circles",
+        progress: null,
+      },
     };
 
     render(
@@ -190,6 +194,41 @@ describe("StepPanel", () => {
     );
     expect(screen.getByRole("complementary")).toHaveTextContent("1 of 2 steps done");
     expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+  });
+
+  it("draws how far the case at work is, apart from what is read aloud", () => {
+    const run = {
+      status: "run",
+      modules: {
+        "camera/test_camera_vibration": {
+          name: "Camera vibration",
+          cases: {
+            test_vibration: { name: "1. Sample at rest", status: "run", msg: null },
+          },
+        },
+      },
+    } as unknown as TestRunI;
+    const step: ShownStep = {
+      state: "working",
+      moduleId: "camera/test_camera_vibration",
+      runningCase: {
+        caseId: "test_vibration",
+        name: "1. Sample at rest",
+        progress: { label: "Frames acquired", done: 213, total: 400 },
+      },
+    };
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <StepPanel run={run} step={step} />
+      </I18nextProvider>,
+    );
+
+    expect(screen.getByRole("complementary")).toHaveTextContent("213 / 400");
+    expect(
+      screen.getByRole("progressbar", { name: "Frames acquired" }),
+    ).toHaveAttribute("aria-valuenow", "213");
+    expect(screen.getByRole("status")).not.toHaveTextContent("213 / 400");
   });
 
   it("tells the test is in progress while it moves from one case to the next", () => {
@@ -238,7 +277,11 @@ describe("StepPanel", () => {
     const step: ShownStep = {
       state: "working",
       moduleId: "galvo/test_circle",
-      runningCase: { caseId: "test_draw", name: "2. Draw the circles" },
+      runningCase: {
+        caseId: "test_draw",
+        name: "2. Draw the circles",
+        progress: null,
+      },
     };
     render(
       <I18nextProvider i18n={i18n}>
@@ -267,7 +310,11 @@ describe("StepPanel", () => {
     const step: ShownStep = {
       state: "working",
       moduleId: "galvo/test_circle",
-      runningCase: { caseId: "test_draw", name: "2. Draw the circles" },
+      runningCase: {
+        caseId: "test_draw",
+        name: "2. Draw the circles",
+        progress: null,
+      },
     };
     render(
       <I18nextProvider i18n={i18n}>
@@ -298,7 +345,11 @@ describe("StepPanel", () => {
     const working: ShownStep = {
       state: "working",
       moduleId: "galvo/test_circle",
-      runningCase: { caseId: "test_check", name: "2. Check the line" },
+      runningCase: {
+        caseId: "test_check",
+        name: "2. Check the line",
+        progress: null,
+      },
     };
     const waiting: ShownStep = {
       state: "waiting",
@@ -346,12 +397,20 @@ describe("StepPanel", () => {
     const drawing: ShownStep = {
       state: "working",
       moduleId: "galvo/test_circle",
-      runningCase: { caseId: "test_draw", name: "1. Draw the circles" },
+      runningCase: {
+        caseId: "test_draw",
+        name: "1. Draw the circles",
+        progress: null,
+      },
     };
     const reading: ShownStep = {
       state: "working",
       moduleId: "galvo/test_circle",
-      runningCase: { caseId: "test_read", name: "2. Read the line" },
+      runningCase: {
+        caseId: "test_read",
+        name: "2. Read the line",
+        progress: null,
+      },
     };
     const view = render(
       <I18nextProvider i18n={i18n}>
@@ -459,7 +518,11 @@ describe("StepPanel", () => {
     const working: ShownStep = {
       state: "working",
       moduleId: "galvo/test_circle",
-      runningCase: { caseId: "test_draw", name: "2. Draw the circles" },
+      runningCase: {
+        caseId: "test_draw",
+        name: "2. Draw the circles",
+        progress: null,
+      },
     };
     const view = render(
       <I18nextProvider i18n={i18n}>

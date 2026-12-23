@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { stopRun } from "@/lib/dialogAnswer";
 import { sectionSteps } from "@/lib/sectionSteps";
-import type { ShownStep } from "@/lib/shownStep";
+import type { RunningCase, ShownStep } from "@/lib/shownStep";
 import {
   clampPanelWidth,
   readPanelWidth,
@@ -25,6 +25,7 @@ import {
 } from "@/lib/stepPanelWidth";
 import { cn } from "@/lib/utils";
 
+import { CaseProgressBar } from "./CaseProgressBar";
 import { StepCard } from "./StepCard";
 import type { TestRunI } from "./SuiteList";
 import { TestStatus } from "./TestStatus";
@@ -46,20 +47,29 @@ interface StepPanelProps {
   step: ShownStep;
 }
 
-function WorkingNotice(props: Readonly<{ caseName?: string }>): JSX.Element {
+function WorkingNotice(
+  props: Readonly<{ runningCase: RunningCase | null }>,
+): JSX.Element {
   const { t } = useTranslation();
+  const { runningCase } = props;
   return (
-    <div role="status" className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold leading-snug">
-        {props.caseName ?? t("stepPanel.working")}
-      </h2>
-      <p className="flex items-center gap-2 text-muted-foreground">
-        <LoaderCircle
-          aria-hidden="true"
-          className="size-4 shrink-0 animate-spin text-primary"
-        />
-        {t("stepPanel.nothingToDo")}
-      </p>
+    <div className="flex flex-col gap-4">
+      <div role="status" className="flex flex-col gap-4">
+        <h2 className="text-lg font-semibold leading-snug">
+          {runningCase?.name ?? t("stepPanel.working")}
+        </h2>
+        <p className="flex items-center gap-2 text-muted-foreground">
+          <LoaderCircle
+            aria-hidden="true"
+            className="size-4 shrink-0 animate-spin text-primary"
+          />
+          {t("stepPanel.nothingToDo")}
+        </p>
+      </div>
+      {/* Outside the status, which a screen reader reads out at each change. */}
+      {runningCase?.progress && (
+        <CaseProgressBar progress={runningCase.progress} />
+      )}
     </div>
   );
 }
@@ -293,7 +303,7 @@ export function StepPanel(props: Readonly<StepPanelProps>): JSX.Element {
             {step.state === "waiting" ? (
               <StepCard dialogBox={step.dialogBox} caseName={step.caseName} />
             ) : (
-              <WorkingNotice caseName={step.runningCase?.name} />
+              <WorkingNotice runningCase={step.runningCase} />
             )}
           </div>
         </div>

@@ -44,6 +44,7 @@ import { cn } from "@/lib/utils";
 import { TestName } from "./TestName";
 import { TestStatus } from "./TestStatus";
 import { casePhotos, type CasePhoto } from "@/lib/casePhotos";
+import { runningProgress, type CaseProgress } from "@/lib/caseProgress";
 import TestData from "./TestData";
 import RunTimer from "./RunTimer";
 import {
@@ -138,6 +139,7 @@ export interface DialogBoxProps {
  * @property {DialogBoxProps} dialog_box - Dialog box configuration
  * @property {ChartData} [chart] - Optional chart data for visualization
  * @property {CasePhoto[]} [photos] - Photos attached with `jig.set_case_photos`
+ * @property {CaseProgress | null} [progress] - How far its `jig.ProgressBar` is
  */
 export interface Case {
   status: string;
@@ -151,6 +153,7 @@ export interface Case {
   dialog_box: DialogBoxProps;
   chart?: ChartData;
   photos?: CasePhoto[];
+  progress?: CaseProgress | null;
 }
 
 /**
@@ -1015,6 +1018,7 @@ export class TestSuite extends React.Component<Props, State> {
         testCaseIndex={rowIndex}
         chart={test.chart}
         photos={casePhotos(test.photos)}
+        progress={runningProgress(test)}
         caseName={test.name}
         dataColumnWidth={this.state.dataColumnWidth}
         measurementDisplay={this.props.measurementDisplay}

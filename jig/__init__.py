@@ -16,6 +16,7 @@ from jig.pytest_jig.db import (
 from jig.pytest_jig.pytest_call import (
     ErrorCode,
     PassFailDialog,
+    ProgressBar,
     clear_operator_message,
     get_current_attempt,
     get_current_report,
@@ -131,6 +132,7 @@ __all__ = [
     "PhotoError",
     "PhotoField",
     "PhotoWidget",
+    "ProgressBar",
     "RadiobuttonWidget",
     "SeriesMode",
     "SeriesStyle",

@@ -1467,6 +1467,41 @@ def test_error_code():
     assert False, jig.ErrorCode(1, "error code message")
 ```
 
+### ProgressBar
+
+This class shows how far the current case is through a long task, such as
+taking 400 frames. The operator panel draws a bar and the count in the row of
+the case and in the docked step panel, while the case runs.
+
+The bar is part of the live state (**statestore**) only: the report of the run
+does not keep it. A new bar in the same case replaces the last one, and a new
+attempt of the case starts without a bar.
+
+**Arguments:**
+
+- `label` *(str)*: what is counted. Not empty.
+- `total` *(int)*: how many there are. More than 0.
+- `clock` *(Callable[[], float])*: time in seconds, used to space the writes.
+  The default is `time.monotonic`.
+
+**Functions:**
+
+- `update(done)`: tells how many are done *since the start*, from 0 to `total`.
+  It can be called for every item of a fast loop: it writes twice a second at
+  most, and always writes the last item.
+
+A count out of range or an empty label raises a `ValueError`.
+
+**Example:**
+
+```python
+def test_vibration():
+    bar = jig.ProgressBar("Frames acquired", total=400)
+    for index in range(400):
+        capture_frame()
+        bar.update(index + 1)
+```
+
 ## Enum
 
 ### ComparisonOperation
