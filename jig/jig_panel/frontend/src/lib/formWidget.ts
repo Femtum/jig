@@ -34,6 +34,8 @@ export interface TextFieldInfo extends FormFieldBase {
   default?: string | null;
   placeholder?: string | null;
   required: boolean;
+  /** Known values, offered as the operator types; any other text is accepted. */
+  suggestions?: string[];
 }
 
 export interface ChoiceFieldInfo extends FormFieldBase {
@@ -235,4 +237,35 @@ function validateNumber(
     }
   }
   return null;
+}
+
+/** How many suggestions are listed at once, so the dialog stays in view. */
+export const MAX_LISTED_SUGGESTIONS = 8;
+
+/**
+ * The suggestions to list for what is typed: those that start with it, then
+ * those that hold it elsewhere, whatever the case. None once the text is one
+ * of them exactly, since there is nothing left to complete.
+ * @param {string[]} suggestions - The known values of the field.
+ * @param {string} text - What the operator typed so far.
+ * @returns {string[]} The suggestions to list, at most `MAX_LISTED_SUGGESTIONS`.
+ */
+export function matchingSuggestions(
+  suggestions: string[],
+  text: string,
+): string[] {
+  const typed = text.trim();
+  if (suggestions.includes(typed)) {
+    return [];
+  }
+  const wanted = typed.toLowerCase();
+  const matches = suggestions.filter((suggestion) =>
+    suggestion.toLowerCase().includes(wanted),
+  );
+  const isPrefixed = (suggestion: string) =>
+    suggestion.toLowerCase().startsWith(wanted);
+  return [
+    ...matches.filter(isPrefixed),
+    ...matches.filter((suggestion) => !isPrefixed(suggestion)),
+  ].slice(0, MAX_LISTED_SUGGESTIONS);
 }

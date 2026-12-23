@@ -141,14 +141,25 @@ class TextField(_FormField):
         placeholder (str | None): text shown while the input is empty.
         required (bool): whether an empty input is refused.
         hint (str | None): help text shown under the input.
+        suggestions (Sequence[str]): known values, offered as the operator
+            types; any other text is accepted as well.
     """
 
     default: str = ""
     placeholder: str | None = None
     required: bool = True
     hint: str | None = None
+    suggestions: Sequence[str] = field(default=())
 
     type: ClassVar[FormFieldType] = FormFieldType.TEXT
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if isinstance(self.suggestions, str):
+            msg = f"{self.label}: suggestions must be a list of texts, not one text"
+            raise ValueError(msg)  # noqa: TRY004
+        # Stored as a list so the field serialises to JSON as the panel expects.
+        object.__setattr__(self, "suggestions", list(dict.fromkeys(self.suggestions)))
 
     def convert(self, raw: Any) -> str:  # noqa: ANN401
         """Convert the panel's answer to a stripped string.

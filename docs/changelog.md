@@ -4,6 +4,14 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
 
 ## Unreleased
 
+* A **text field of a form can suggest known values**:
+  `TextField(..., suggestions=["LZ-1", "LZ-2"])`. The panel lists those that
+  hold what is typed, eight at most, and the operator picks one with the
+  mouse or the arrows; any other text is still accepted, which is what a
+  `ChoiceField` cannot do. Enter on a highlighted suggestion fills the field
+  without confirming the form. A native `datalist` was not used: each browser
+  decides whether that Enter also reaches the page, and a half-typed value
+  could have been confirmed. A field without suggestions is unchanged.
 * A **chart opened in full screen sits beside the step panel** instead of
   under it. The full-screen view was laid out on the whole window, below the
   docked panel: the panel hid the right of the chart, its close button with
